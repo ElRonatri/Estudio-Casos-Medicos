@@ -45,7 +45,7 @@ export default function App() {
       <main className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
         {route.view === 'turnos' && <TurnosView onOpenDay={goDay} />}
         {route.view === 'day' && (
-          <DayView day={route.day} onBack={goTurnos} onOpenCase={(name) => setRoute({ view: 'case', day: route.day, name })} />
+          <DayView day={route.day} onBack={goTurnos} onOpenCase={(name) => setRoute({ view: 'case', day: route.day, name })} onOpenSettings={() => setSettingsOpen(true)} />
         )}
         {route.view === 'case' && (
           <CaseView day={route.day} name={route.name} onBack={() => goDay(route.day)} onOpenSettings={() => setSettingsOpen(true)} />

@@ -34,7 +34,11 @@ export function mockBackend(fixture, { prefs = null } = {}) {
         if (!s) return { ok: false, error: 'stream_not_found' };
         if (s.chunks.length && !s.error) s.text += s.chunks.shift();
         const done = s.cancelled || !!s.error || s.chunks.length === 0;
-        if (done && !s.cancelled && !s.error && !s.result) {
+        if (done && s.analysis && !s.cancelled && !s.result) {
+          D.analyses[s.day] = '# Análisis del turno\\n\\n' + s.text;
+          s.result = { analysis: D.analyses[s.day] };
+        }
+        if (done && !s.analysis && !s.cancelled && !s.error && !s.result) {
           const record = { hora: '2026-12-16T10:15:00', archivo: s.name, pregunta: s.question, respuesta: s.text };
           (D.consultas[s.name] ??= []).push(record);
           s.result = { record };
@@ -44,6 +48,17 @@ export function mockBackend(fixture, { prefs = null } = {}) {
                  error: s.cancelled ? 'cancelled' : (s.error ?? null), result };
       },
       cancel_stream: async (id) => { if (S[id]) S[id].cancelled = true; return { ok: true } },
+      get_analysis: async (day) => ({ ok: true, day, text: D.analyses[day] ?? null }),
+      export_analysis: async (day, fmt) => ({ ok: true, path: 'C:/Users/medico/Documents/Turnos/' + day + '/analisis_' + day + '.' + fmt }),
+      start_analisis: async (day, token) => {
+        const names = (D.cases[day] ?? []).map((c) => c.name);
+        const findings = names.flatMap((n) => findAll(D.texts[n] ?? '', 'case').map((f) => ({ ...f, case: n })));
+        const expected = 'tok-dia:' + day;
+        if (findings.length && token !== expected) return { ok: false, error: 'sensitive', findings, token: expected };
+        const id = 's' + (++streams);
+        S[id] = { chunks: D.analysis_chunks.slice(), text: '', day, analysis: true };
+        return { ok: true, stream_id: id, cases: names.length };
+      },
     };
     const S = {};
     let streams = 0;

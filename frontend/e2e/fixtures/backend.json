@@ -73,5 +73,12 @@
     "1. **AAS** 250 mg masticable\n",
     "2. Anticoagulación según riesgo\n",
     "3. Consulta a cardiología."
+  ],
+  "analyses": {},
+  "analysis_chunks": [
+    "## Resumen del turno\nTurno de urgencia con 3 casos: dolor torácico, fiebre en lactante y metrorragia.\n\n",
+    "## Análisis por caso\n### caso_01_dolor_toracico\n- **Puntos clave:** SCA sin SDST con troponina elevada.\n- **Lo que estuvo bien:** ECG precoz.\n- **Brechas o dudas detectadas:** estratificación de riesgo.\n- **Diagnósticos diferenciales a considerar:** disección aórtica, TEP.\n\n",
+    "## Temas a estudiar\n| Prioridad | Tema | Por qué |\n|---|---|---|\n| Alta | SCA sin SDST | Dudas en la estratificación |\n| Media | Fiebre sin foco < 3 meses | Criterios de bajo riesgo |\n| Baja | Metrorragia disfuncional | Caso de bajo riesgo |\n\n",
+    "## Preguntas de repaso\n1. ¿Qué puntaje HEART indica alto riesgo?\n   **Respuesta:** 7 o más.\n\n## Referencias sugeridas\n- Guía GES Infarto agudo del miocardio (MINSAL).\n\nVerifica estas referencias y su vigencia antes de usarlas.\n"
   ]
 }

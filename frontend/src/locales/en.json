@@ -34,7 +34,21 @@
   "day": {
     "casesTitle": "Cases of the day",
     "noCases": "This folder has no cases (.md).",
-    "analysisSoon": "The shift analysis arrives in phase 3."
+    "analysisTitle": "Shift analysis",
+    "analyze": "Analyze shift",
+    "reanalyze": "Analyze again",
+    "reanalyzeConfirm": "This day already has an analysis. Replace it with a new one?",
+    "analysisIntro": "Sends all of the day's cases and your questions to Claude and saves the result to analisis.md: shift summary, per-case analysis, prioritized study topics, outlines, review questions and references.",
+    "analyzing": {
+      "one": "Analyzing {0} case…",
+      "other": "Analyzing {0} cases…"
+    },
+    "stop": "Stop",
+    "export": "Export",
+    "exportMd": "Markdown (.md)",
+    "exportDocx": "Word (.docx)",
+    "exported": "Saved to {0}",
+    "teaching": "Teaching material: it does not replace clinical judgment. Verify the references."
   },
   "case": {
     "title": "Case",
@@ -60,7 +74,12 @@
     "open_error": "Could not open the folder.",
     "generic": "An unexpected error occurred.",
     "invalid_text": "An unexpected error occurred.",
-    "empty_question": "Type a question."
+    "empty_question": "Type a question.",
+    "no_cases": "This day has no cases to analyze.",
+    "day_too_large": "The day's cases are too long for a single analysis.",
+    "no_analysis": "This day has no analysis yet.",
+    "unsupported_format": "Unsupported format.",
+    "no_window": "An unexpected error occurred."
   },
   "cancel": "Cancel",
   "close": "Close",
@@ -92,7 +111,8 @@
       "case": "in the case",
       "history": "in a previous question",
       "name": "in the file name"
-    }
+    },
+    "openCase": "Open case"
   },
   "settings": {
     "open": "Connection settings",
@@ -135,7 +155,9 @@
       "case_not_found": "That case no longer exists.",
       "generic": "The request could not be completed. Try again.",
       "empty_question": "Type a question.",
-      "question_too_long": "The question is too long."
+      "question_too_long": "The question is too long.",
+      "no_cases": "This day has no cases to analyze.",
+      "day_too_large": "The day's cases are too long for a single analysis."
     }
   }
 }

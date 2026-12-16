@@ -34,7 +34,21 @@
   "day": {
     "casesTitle": "Casos del día",
     "noCases": "Esta carpeta no tiene casos (.md).",
-    "analysisSoon": "El análisis de la jornada llega en la fase 3."
+    "analysisTitle": "Análisis de la jornada",
+    "analyze": "Analizar jornada",
+    "reanalyze": "Volver a analizar",
+    "reanalyzeConfirm": "Ya existe un análisis de este día. ¿Reemplazarlo por uno nuevo?",
+    "analysisIntro": "Envía a Claude todos los casos del día con tus consultas y guarda el resultado en analisis.md: resumen del turno, análisis por caso, temas a estudiar priorizados, esquemas, preguntas de repaso y referencias.",
+    "analyzing": {
+      "one": "Analizando {0} caso…",
+      "other": "Analizando {0} casos…"
+    },
+    "stop": "Detener",
+    "export": "Exportar",
+    "exportMd": "Markdown (.md)",
+    "exportDocx": "Word (.docx)",
+    "exported": "Guardado en {0}",
+    "teaching": "Material docente: no reemplaza el juicio clínico. Verifica las referencias."
   },
   "case": {
     "title": "Caso",
@@ -60,7 +74,12 @@
     "open_error": "No se pudo abrir la carpeta.",
     "generic": "Ocurrió un error inesperado.",
     "invalid_text": "Ocurrió un error inesperado.",
-    "empty_question": "Escribe una pregunta."
+    "empty_question": "Escribe una pregunta.",
+    "no_cases": "Este día no tiene casos para analizar.",
+    "day_too_large": "Los casos del día son demasiado extensos para un solo análisis.",
+    "no_analysis": "Este día aún no tiene análisis.",
+    "unsupported_format": "Formato no soportado.",
+    "no_window": "Ocurrió un error inesperado."
   },
   "cancel": "Cancelar",
   "close": "Cerrar",
@@ -92,7 +111,8 @@
       "case": "en el caso",
       "history": "en una consulta previa",
       "name": "en el nombre del archivo"
-    }
+    },
+    "openCase": "Abrir caso"
   },
   "settings": {
     "open": "Ajustes de conexión",
@@ -135,7 +155,9 @@
       "case_not_found": "Ese caso ya no existe.",
       "generic": "No se pudo completar la consulta. Intenta de nuevo.",
       "empty_question": "Escribe una pregunta.",
-      "question_too_long": "La pregunta es demasiado larga."
+      "question_too_long": "La pregunta es demasiado larga.",
+      "no_cases": "Este día no tiene casos para analizar.",
+      "day_too_large": "Los casos del día son demasiado extensos para un solo análisis."
     }
   }
 }

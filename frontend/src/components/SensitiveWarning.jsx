@@ -4,11 +4,11 @@ import { useI18n } from '../i18n.jsx'
 import { Button } from './ui.jsx'
 
 // Control previo: el backend bloqueó el envío. El usuario edita o confirma ESE texto exacto.
-export default function SensitiveWarning({ findings, onEditQuestion, onEditCase, onConfirm, onCancel }) {
+export default function SensitiveWarning({ findings, onEditQuestion, onEditCase, onOpenCase, onConfirm, onCancel }) {
   const { t } = useI18n()
   const [checked, setChecked] = useState(false)
-  const inQuestion = findings.some((f) => f.segment === 'question')
-  const inCase = findings.some((f) => f.segment === 'case')
+  const inQuestion = onEditQuestion && findings.some((f) => f.segment === 'question')
+  const inCase = onEditCase && findings.some((f) => f.segment === 'case')
 
   return (
     <div role="alertdialog" aria-labelledby="sensitive-title" data-testid="sensitive-warning"
@@ -24,6 +24,15 @@ export default function SensitiveWarning({ findings, onEditQuestion, onEditCase,
                 <span className="mr-2 text-xs font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">
                   {t(`sensitive.kind.${f.kind}`)} · {t(`sensitive.segment.${f.segment}`)}
                 </span>
+                {f.case && (
+                  <span className="mr-2 text-xs font-medium text-amber-800 dark:text-amber-200">«{f.case.replace(/\.md$/i, '')}»</span>
+                )}
+                {f.case && onOpenCase && (
+                  <button type="button" onClick={() => onOpenCase(f.case)}
+                    className="mr-2 text-xs font-medium text-indigo-700 underline hover:text-indigo-900 dark:text-indigo-300">
+                    {t('sensitive.openCase')}
+                  </button>
+                )}
                 <span className="break-words font-mono text-xs text-slate-700 dark:text-slate-200">
                   …{f.before}<mark className="finding">{f.match}</mark>{f.after}…
                 </span>

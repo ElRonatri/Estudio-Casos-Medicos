@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowLeft, ChevronRight, FileText, FolderOpen, MessagesSquare, RefreshCw, Sparkles } from 'lucide-react'
+import { ArrowLeft, ChevronRight, FileText, FolderOpen, MessagesSquare, RefreshCw } from 'lucide-react'
+import AnalysisPanel from '../components/AnalysisPanel.jsx'
 import { backend } from '../api.js'
 import { useI18n } from '../i18n.jsx'
 import { formatDay, formatTime } from '../format-date.js'
 import { errorText, usePolling } from '../usePolling.js'
 import { Badge, Button, Card, ErrorBanner } from '../components/ui.jsx'
 
-export default function DayView({ day, onBack, onOpenCase }) {
+export default function DayView({ day, onBack, onOpenCase, onOpenSettings }) {
   const { t, lang } = useI18n()
   const [state, setState] = useState(null)
   const [error, setError] = useState(null)
@@ -71,9 +72,7 @@ export default function DayView({ day, onBack, onOpenCase }) {
         )}
       </Card>
 
-      <Card title={t('turnos.analysisPending')} icon={Sparkles}>
-        <p className="px-5 py-4 text-sm text-slate-500 dark:text-slate-400">{t('day.analysisSoon')}</p>
-      </Card>
+      <AnalysisPanel day={day} caseCount={state?.cases.length ?? 0} onChanged={load} onOpenCase={onOpenCase} onOpenSettings={onOpenSettings} />
     </div>
   )
 }

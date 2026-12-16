@@ -51,4 +51,8 @@ export const backend = {
   getStream: (id, offset) => call('get_stream', id, offset),
   cancelStream: (id) => call('cancel_stream', id),
   openUrl: (url) => call('open_url', url),
+  // Análisis de la jornada
+  startAnalisis: (day, token = null) => call('start_analisis', day, token),
+  getAnalysis: (day) => call('get_analysis', day),
+  exportAnalysis: (day, fmt) => call('export_analysis', day, fmt),
 }

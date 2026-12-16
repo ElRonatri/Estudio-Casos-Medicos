@@ -3,13 +3,12 @@ import { ArrowLeft, Bot, FileText, Loader2, PencilLine, Save, Send, Square, User
 import { backend } from '../api.js'
 import { useI18n } from '../i18n.jsx'
 import { errorText } from '../usePolling.js'
+import { useStream } from '../useStream.js'
 import { Button, Card, ErrorBanner } from '../components/ui.jsx'
 import Markdown from '../components/Markdown.jsx'
 import Highlighted from '../components/Highlighted.jsx'
 import SensitiveWarning from '../components/SensitiveWarning.jsx'
 import ClaudeError from '../components/ClaudeError.jsx'
-
-const POLL_MS = 120
 
 function useDebouncedFindings(text, enabled = true) {
   const [findings, setFindings] = useState([])
@@ -64,14 +63,16 @@ export default function CaseView({ day, name, onBack, onOpenSettings }) {
   const [consultas, setConsultas] = useState([])
   const [loadError, setLoadError] = useState(null)
   const [question, setQuestion] = useState('')
-  const [pending, setPending] = useState(null) // { question, text, streamId }
+  // Respuesta en curso. Al salir de la vista se deja de sondear; el backend igual la guarda.
+  const stream = useStream()
+  const [pendingQuestion, setPendingQuestion] = useState(null)
+  const pending = stream.pending && pendingQuestion !== null ? { ...stream.pending, question: pendingQuestion } : null
   const [claudeError, setClaudeError] = useState(null)
   const [blocked, setBlocked] = useState(null) // { findings, token, question }
   const [editing, setEditing] = useState(null) // texto del caso en edición
   const [saveError, setSaveError] = useState(null)
   const inputRef = useRef(null)
   const chatEndRef = useRef(null)
-  const pollRef = useRef(null)
 
   const liveFindings = useDebouncedFindings(question, !pending)
   const editFindings = useDebouncedFindings(editing ?? '', editing !== null)
@@ -91,44 +92,15 @@ export default function CaseView({ day, name, onBack, onOpenSettings }) {
     load()
   }, [load])
 
-  // Al salir de la vista se deja de sondear; la respuesta en curso igual se guarda en el backend.
-  const mountedRef = useRef(true)
-  useEffect(() => {
-    mountedRef.current = true
-    return () => {
-      mountedRef.current = false
-      clearTimeout(pollRef.current)
-    }
-  }, [])
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView?.({ block: 'end' })
-  }, [consultas.length, pending?.text])
+  }, [consultas.length, stream.pending?.text])
 
-  // Sondeo encadenado (nunca dos peticiones a la vez): texto nuevo desde `offset` hasta terminar.
   const follow = (streamId, q) => {
-    let offset = 0
-    let text = ''
-    setPending({ question: q, text: '', streamId })
-    clearTimeout(pollRef.current)
-    const tick = async () => {
-      const res = await backend.getStream(streamId, offset)
-      if (!mountedRef.current) return
-      if (!res.ok) {
-        setPending(null)
-        setClaudeError(res.error)
-        return
-      }
-      if (res.text) {
-        text += res.text
-        offset = res.offset
-        setPending({ question: q, text, streamId })
-      }
-      if (!res.done) {
-        pollRef.current = setTimeout(tick, POLL_MS)
-        return
-      }
-      setPending(null)
+    setPendingQuestion(q)
+    stream.follow(streamId, (res) => {
+      setPendingQuestion(null)
       if (res.result?.record) {
         setConsultas((prev) => [...prev, res.result.record])
         setQuestion((cur) => (cur === q ? '' : cur))
@@ -136,8 +108,7 @@ export default function CaseView({ day, name, onBack, onOpenSettings }) {
         setQuestion((cur) => cur || q)
         if (res.error !== 'cancelled') setClaudeError(res.error)
       }
-    }
-    pollRef.current = setTimeout(tick, POLL_MS)
+    })
   }
 
   const send = async (token = null) => {
@@ -273,7 +244,7 @@ export default function CaseView({ day, name, onBack, onOpenSettings }) {
                 className="min-h-[4.5rem] flex-1 resize-y rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-600 disabled:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:disabled:bg-slate-900"
               />
               {pending ? (
-                <Button icon={Square} onClick={() => backend.cancelStream(pending.streamId)} data-testid="stop">{t('chat.stop')}</Button>
+                <Button icon={Square} onClick={stream.cancel} data-testid="stop">{t('chat.stop')}</Button>
               ) : (
                 <Button variant="primary" icon={Send} onClick={() => send()} disabled={!question.trim() || editing !== null} data-testid="send">
                   {t('chat.send')}
