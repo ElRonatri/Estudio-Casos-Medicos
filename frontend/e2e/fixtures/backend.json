@@ -3,18 +3,75 @@
   "root": "C:\\Users\\medico\\Documents\\Turnos",
   "root_exists": true,
   "days": [
-    { "day": "2026-12-16", "cases": 3, "consultas": 4, "has_analysis": false },
-    { "day": "2026-12-15", "cases": 5, "consultas": 9, "has_analysis": true },
-    { "day": "2026-12-12", "cases": 1, "consultas": 0, "has_analysis": false }
+    {
+      "day": "2026-12-16",
+      "cases": 3,
+      "consultas": 4,
+      "has_analysis": false
+    },
+    {
+      "day": "2026-12-15",
+      "cases": 5,
+      "consultas": 9,
+      "has_analysis": true
+    },
+    {
+      "day": "2026-12-12",
+      "cases": 1,
+      "consultas": 0,
+      "has_analysis": false
+    }
   ],
   "cases": {
     "2026-12-16": [
-      { "name": "caso_01_dolor_toracico.md", "size": 1200, "modified": 1797400000, "consultas": 2 },
-      { "name": "caso_02_fiebre_lactante.md", "size": 900, "modified": 1797403600, "consultas": 0 },
-      { "name": "caso_03_metrorragia.md", "size": 800, "modified": 1797407200, "consultas": 2 }
+      {
+        "name": "caso_01_dolor_toracico.md",
+        "size": 1200,
+        "modified": 1797400000,
+        "consultas": 2
+      },
+      {
+        "name": "caso_02_fiebre_lactante.md",
+        "size": 900,
+        "modified": 1797403600,
+        "consultas": 0
+      },
+      {
+        "name": "caso_03_metrorragia.md",
+        "size": 800,
+        "modified": 1797407200,
+        "consultas": 2
+      }
     ]
   },
   "texts": {
-    "caso_01_dolor_toracico.md": "# Dolor torácico\n\nHombre de 58 años, dolor opresivo de 40 minutos. ECG sin supradesnivel.\n"
-  }
+    "caso_01_dolor_toracico.md": "# Dolor torácico\n\nHombre de 58 años, dolor opresivo retroesternal de 40 minutos, irradiado a brazo izquierdo.\n\n## Antecedentes\n- HTA, DM2\n- Tabaquismo activo\n\n## Exámenes\n| Examen | Resultado |\n|---|---|\n| ECG | Sin supradesnivel ST |\n| Troponina I | 0,8 ng/mL |\n",
+    "caso_02_fiebre_lactante.md": "# Fiebre en lactante\n\nLactante de 2 meses, fiebre de 38,6 °C de 6 h. Contacto: +56 9 8765 4321.\n"
+  },
+  "consultas": {
+    "caso_01_dolor_toracico.md": [
+      {
+        "hora": "2026-12-16T05:50:00",
+        "archivo": "caso_01_dolor_toracico.md",
+        "pregunta": "¿Cómo estratifico el riesgo?",
+        "respuesta": "Usa **HEART**:\n\n| Componente | Puntos |\n|---|---|\n| Historia | 0-2 |\n| ECG | 0-2 |\n| Edad | 0-2 |\n| Factores de riesgo | 0-2 |\n| Troponina | 0-2 |\n\nCon troponina elevada, maneja como **SCA sin SDST**."
+      }
+    ]
+  },
+  "claude_status": {
+    "ok": true,
+    "cli": "C:\\Users\\medico\\.local\\bin\\claude.exe",
+    "logged_in": true,
+    "method": "oauth_token",
+    "error": null,
+    "auth_mode": "session",
+    "api_key_present": false
+  },
+  "answer_chunks": [
+    "Con troponina ",
+    "elevada y dolor típico:\n\n",
+    "1. **AAS** 250 mg masticable\n",
+    "2. Anticoagulación según riesgo\n",
+    "3. Consulta a cardiología."
+  ]
 }

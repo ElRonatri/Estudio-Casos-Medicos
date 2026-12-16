@@ -19,8 +19,14 @@
   "turnos": {
     "title": "Shifts",
     "empty": "No days with cases yet. Export anonymized cases from Anonimize Medical to a subfolder named after the date (YYYY-MM-DD).",
-    "cases": { "one": "{0} case", "other": "{0} cases" },
-    "consultas": { "one": "{0} question", "other": "{0} questions" },
+    "cases": {
+      "one": "{0} case",
+      "other": "{0} cases"
+    },
+    "consultas": {
+      "one": "{0} question",
+      "other": "{0} questions"
+    },
     "analysisDone": "Analyzed",
     "analysisPending": "Not analyzed",
     "today": "Today"
@@ -31,7 +37,14 @@
     "analysisSoon": "The shift analysis arrives in phase 3."
   },
   "case": {
-    "chatSoon": "Chatting with Claude about this case arrives in phase 2."
+    "title": "Case",
+    "edit": "Edit",
+    "save": "Save case",
+    "editHint": "You are editing the case's .md file in the shifts folder. Remove identifying data and save.",
+    "findingsLeft": {
+      "one": "{0} possible identifier left:",
+      "other": "{0} possible identifiers left:"
+    }
   },
   "errors": {
     "no_backend": "Could not connect to the application engine.",
@@ -45,6 +58,84 @@
     "invalid_folder": "The chosen folder is not valid.",
     "root_not_found": "The shifts folder does not exist.",
     "open_error": "Could not open the folder.",
-    "generic": "An unexpected error occurred."
+    "generic": "An unexpected error occurred.",
+    "invalid_text": "An unexpected error occurred.",
+    "empty_question": "Type a question."
+  },
+  "cancel": "Cancel",
+  "close": "Close",
+  "chat": {
+    "title": "Ask Claude",
+    "empty": "Ask anything about this case: differentials, tests, management, doses… Claude only receives the case text, your previous questions about this case and the question.",
+    "placeholder": "Type your question about the case…",
+    "send": "Send",
+    "stop": "Stop",
+    "hint": "Ctrl+Enter to send. Before every send the text is checked for identifying data.",
+    "liveFindings": "Your question seems to contain identifying data:"
+  },
+  "sensitive": {
+    "title": "Send blocked: possible identifying data",
+    "body": "The pre-send check found this data in the text that would be sent to Claude. Edit it or confirm that it does not identify the patient.",
+    "editQuestion": "Edit question",
+    "editCase": "Edit case",
+    "confirmCheck": "I reviewed the findings and confirm they do not identify the patient",
+    "sendAnyway": "Send anyway",
+    "kind": {
+      "rut": "RUT",
+      "phone": "Phone",
+      "email": "Email",
+      "birthdate": "Date of birth",
+      "record": "Record no."
+    },
+    "segment": {
+      "question": "in the question",
+      "case": "in the case",
+      "history": "in a previous question",
+      "name": "in the file name"
+    }
+  },
+  "settings": {
+    "open": "Connection settings",
+    "title": "Connection to Claude",
+    "auth": "Authentication",
+    "authMode": {
+      "session": "My Claude Code session (recommended)",
+      "api_key": "API key (ANTHROPIC_API_KEY variable)"
+    },
+    "authHint": {
+      "session": "Uses the session signed in with “claude” on this computer.",
+      "api_key": "Read from the Windows environment variable; the app never stores it."
+    },
+    "model": "Model",
+    "modelDefault": "Your session's default",
+    "modelHint": "Empty = Claude Code's default model. E.g. claude-opus-5-5, sonnet.",
+    "modelInvalid": "Invalid model name (letters, numbers, dots and hyphens only).",
+    "check": "Check connection",
+    "connected": "Connected ({0}).",
+    "method": {
+      "oauth_token": "Claude Code session",
+      "api_key": "API key"
+    },
+    "privacy": "Claude answers without tools: it cannot read your disk or run anything, and conversations are not saved in Claude Code's history. They are only saved in consultas.jsonl, inside the day's folder."
+  },
+  "claude": {
+    "errors": {
+      "cli_not_found": "Claude Code (claude.exe) was not found on this computer.\n\nTo fix it:\n1. Open PowerShell and run:  irm https://claude.ai/install.ps1 | iex\n2. Close and reopen PowerShell, run  claude  and sign in with your account.\n3. Come back and click “Check connection”.\n\nNote: the npm install (claude.cmd) does not work; the native claude.exe is required.\nAlternative: set the ANTHROPIC_API_KEY variable and choose “API key” in settings.",
+      "not_logged_in": "Claude Code is installed but there is no signed-in session.\n\nTo fix it:\n1. Open PowerShell and run  claude\n2. Sign in with your account (or type /login).\n3. Come back and click “Check connection”.",
+      "auth_failed": "Claude rejected the credentials (expired session or invalid API key).\n\nRun  claude  in PowerShell and sign in again with /login, or check ANTHROPIC_API_KEY if you use an API key.",
+      "api_key_missing": "You chose “API key” but the ANTHROPIC_API_KEY variable is not set.\n\nSet it in Windows (Settings → System → Environment variables) and restart the app, or switch back to “My Claude Code session”.",
+      "billing": "The account has no credit or plan available for this request.",
+      "rate_limit": "Usage limit reached. Wait a few minutes and try again.",
+      "server_error": "Claude is unavailable right now. Try again in a few minutes.",
+      "timeout": "Claude did not answer in time. Check your internet connection and try again.",
+      "cli_error": "Claude Code exited with an error. Check the connection in settings and try again.",
+      "empty_reply": "Claude returned no text. Try rephrasing the question.",
+      "invalid_request": "The request was not accepted (is the case too long?).",
+      "write_error": "The answer arrived but could not be saved to consultas.jsonl.",
+      "case_not_found": "That case no longer exists.",
+      "generic": "The request could not be completed. Try again.",
+      "empty_question": "Type a question.",
+      "question_too_long": "The question is too long."
+    }
   }
 }

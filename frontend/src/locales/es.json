@@ -19,8 +19,14 @@
   "turnos": {
     "title": "Turnos",
     "empty": "Aún no hay días con casos. Exporta casos anonimizados desde Anonimize Medical a una subcarpeta con la fecha (AAAA-MM-DD).",
-    "cases": { "one": "{0} caso", "other": "{0} casos" },
-    "consultas": { "one": "{0} consulta", "other": "{0} consultas" },
+    "cases": {
+      "one": "{0} caso",
+      "other": "{0} casos"
+    },
+    "consultas": {
+      "one": "{0} consulta",
+      "other": "{0} consultas"
+    },
     "analysisDone": "Con análisis",
     "analysisPending": "Sin análisis",
     "today": "Hoy"
@@ -31,7 +37,14 @@
     "analysisSoon": "El análisis de la jornada llega en la fase 3."
   },
   "case": {
-    "chatSoon": "El chat con Claude sobre este caso llega en la fase 2."
+    "title": "Caso",
+    "edit": "Editar",
+    "save": "Guardar caso",
+    "editHint": "Estás editando el archivo .md del caso en la carpeta de turnos. Quita los datos identificables y guarda.",
+    "findingsLeft": {
+      "one": "Aún queda {0} posible dato identificable:",
+      "other": "Aún quedan {0} posibles datos identificables:"
+    }
   },
   "errors": {
     "no_backend": "No se pudo conectar con el motor de la aplicación.",
@@ -45,6 +58,84 @@
     "invalid_folder": "La carpeta elegida no es válida.",
     "root_not_found": "La carpeta de turnos no existe.",
     "open_error": "No se pudo abrir la carpeta.",
-    "generic": "Ocurrió un error inesperado."
+    "generic": "Ocurrió un error inesperado.",
+    "invalid_text": "Ocurrió un error inesperado.",
+    "empty_question": "Escribe una pregunta."
+  },
+  "cancel": "Cancelar",
+  "close": "Cerrar",
+  "chat": {
+    "title": "Consultar a Claude",
+    "empty": "Pregunta lo que necesites sobre este caso: diferenciales, exámenes, manejo, dosis… Claude recibe solo el texto del caso, tus consultas previas de este caso y la pregunta.",
+    "placeholder": "Escribe tu pregunta sobre el caso…",
+    "send": "Enviar",
+    "stop": "Detener",
+    "hint": "Ctrl+Enter para enviar. Antes de cada envío se revisa el texto en busca de datos identificables.",
+    "liveFindings": "Tu pregunta parece contener datos identificables:"
+  },
+  "sensitive": {
+    "title": "Envío bloqueado: posibles datos identificables",
+    "body": "El control previo encontró estos datos en el texto que se enviaría a Claude. Edítalos o confirma que no identifican al paciente.",
+    "editQuestion": "Editar pregunta",
+    "editCase": "Editar caso",
+    "confirmCheck": "Revisé los hallazgos y confirmo que no identifican al paciente",
+    "sendAnyway": "Enviar de todos modos",
+    "kind": {
+      "rut": "RUT",
+      "phone": "Teléfono",
+      "email": "Correo",
+      "birthdate": "Fecha de nacimiento",
+      "record": "N.º de ficha"
+    },
+    "segment": {
+      "question": "en la pregunta",
+      "case": "en el caso",
+      "history": "en una consulta previa",
+      "name": "en el nombre del archivo"
+    }
+  },
+  "settings": {
+    "open": "Ajustes de conexión",
+    "title": "Conexión con Claude",
+    "auth": "Autenticación",
+    "authMode": {
+      "session": "Mi sesión de Claude Code (recomendado)",
+      "api_key": "Clave API (variable ANTHROPIC_API_KEY)"
+    },
+    "authHint": {
+      "session": "Usa la sesión iniciada con «claude» en este equipo.",
+      "api_key": "Lee la clave de la variable de entorno de Windows; la aplicación no la guarda."
+    },
+    "model": "Modelo",
+    "modelDefault": "Por defecto de tu sesión",
+    "modelHint": "Vacío = el modelo por defecto de Claude Code. Ej.: claude-opus-5-5, sonnet.",
+    "modelInvalid": "Nombre de modelo no válido (solo letras, números, puntos y guiones).",
+    "check": "Verificar conexión",
+    "connected": "Conectado ({0}).",
+    "method": {
+      "oauth_token": "sesión de Claude Code",
+      "api_key": "clave API"
+    },
+    "privacy": "Claude responde sin herramientas: no puede leer tu disco ni ejecutar nada, y las conversaciones no se guardan en el historial de Claude Code. Solo se guardan en consultas.jsonl, dentro de la carpeta del día."
+  },
+  "claude": {
+    "errors": {
+      "cli_not_found": "No se encontró Claude Code (claude.exe) en este equipo.\n\nPara resolverlo:\n1. Abre PowerShell y ejecuta:  irm https://claude.ai/install.ps1 | iex\n2. Cierra y vuelve a abrir PowerShell, ejecuta  claude  e inicia sesión con tu cuenta.\n3. Vuelve aquí y pulsa «Verificar conexión».\n\nNota: la instalación con npm (claude.cmd) no sirve; se necesita el claude.exe nativo.\nAlternativa: define la variable ANTHROPIC_API_KEY y elige «Clave API» en los ajustes.",
+      "not_logged_in": "Claude Code está instalado, pero no hay una sesión iniciada.\n\nPara resolverlo:\n1. Abre PowerShell y ejecuta  claude\n2. Inicia sesión con tu cuenta (o escribe /login).\n3. Vuelve aquí y pulsa «Verificar conexión».",
+      "auth_failed": "Claude rechazó las credenciales (sesión vencida o clave API inválida).\n\nEjecuta  claude  en PowerShell y vuelve a iniciar sesión con /login, o revisa ANTHROPIC_API_KEY si usas clave API.",
+      "api_key_missing": "Elegiste «Clave API», pero la variable ANTHROPIC_API_KEY no está definida.\n\nDefínela en Windows (Configuración → Sistema → Variables de entorno) y reinicia la aplicación, o vuelve a «Mi sesión de Claude Code».",
+      "billing": "La cuenta no tiene saldo o plan disponible para esta consulta.",
+      "rate_limit": "Se alcanzó el límite de uso. Espera unos minutos y vuelve a intentar.",
+      "server_error": "El servicio de Claude no está disponible en este momento. Intenta de nuevo en unos minutos.",
+      "timeout": "Claude no respondió a tiempo. Revisa tu conexión a internet e intenta de nuevo.",
+      "cli_error": "Claude Code terminó con un error. Verifica la conexión en los ajustes e intenta de nuevo.",
+      "empty_reply": "Claude no devolvió texto. Intenta reformular la pregunta.",
+      "invalid_request": "La consulta no fue aceptada (¿el caso es demasiado largo?).",
+      "write_error": "La respuesta llegó, pero no se pudo guardar en consultas.jsonl.",
+      "case_not_found": "Ese caso ya no existe.",
+      "generic": "No se pudo completar la consulta. Intenta de nuevo.",
+      "empty_question": "Escribe una pregunta.",
+      "question_too_long": "La pregunta es demasiado larga."
+    }
   }
 }

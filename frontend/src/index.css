@@ -14,3 +14,24 @@ body {
 
 /* Barras de desplazamiento discretas (WebView2 / Chromium) */
 * { scrollbar-width: thin; scrollbar-color: rgb(148 163 184 / .5) transparent; }
+
+/* Markdown de casos y respuestas (sin @tailwindcss/typography) */
+.md { @apply text-sm leading-relaxed text-slate-700 dark:text-slate-200; overflow-wrap: anywhere; }
+.md > * + * { @apply mt-3; }
+.md h1 { @apply text-lg font-semibold text-slate-900 dark:text-white; }
+.md h2 { @apply text-base font-semibold text-slate-900 dark:text-white; }
+.md h3, .md h4 { @apply text-sm font-semibold text-slate-900 dark:text-white; }
+.md ul { @apply list-disc pl-5; }
+.md ol { @apply list-decimal pl-5; }
+.md li + li { @apply mt-1; }
+.md li > ul, .md li > ol { @apply mt-1; }
+.md strong { @apply font-semibold text-slate-900 dark:text-white; }
+.md code { @apply rounded bg-slate-100 px-1 py-0.5 font-mono text-[0.85em] dark:bg-slate-800; }
+.md pre { @apply overflow-x-auto rounded-lg bg-slate-100 p-3 dark:bg-slate-800; }
+.md pre code { @apply bg-transparent p-0; }
+.md blockquote { @apply border-l-4 border-slate-200 pl-3 text-slate-600 dark:border-slate-700 dark:text-slate-300; }
+.md hr { @apply border-slate-200 dark:border-slate-700; }
+.md table { @apply block w-full overflow-x-auto border-collapse text-left text-xs; }
+.md th { @apply border border-slate-200 bg-slate-50 px-2 py-1 font-semibold dark:border-slate-700 dark:bg-slate-800; }
+.md td { @apply border border-slate-200 px-2 py-1 align-top dark:border-slate-700; }
+mark.finding { @apply rounded bg-amber-200 px-0.5 text-amber-950 ring-1 ring-amber-500 dark:bg-amber-400/30 dark:text-amber-100; }

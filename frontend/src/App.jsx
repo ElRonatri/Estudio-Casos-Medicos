@@ -7,6 +7,7 @@ import Header from './components/Header.jsx'
 import TurnosView from './views/TurnosView.jsx'
 import DayView from './views/DayView.jsx'
 import CaseView from './views/CaseView.jsx'
+import SettingsDialog from './components/SettingsDialog.jsx'
 
 function initialTheme() {
   const saved = loadPref('theme')
@@ -20,6 +21,7 @@ export default function App() {
   const [theme, setTheme] = useState(initialTheme)
   const [route, setRoute] = useState({ view: 'turnos' })
   const [version, setVersion] = useState(null)
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
@@ -39,14 +41,17 @@ export default function App() {
 
   return (
     <div className="flex h-full flex-col">
-      <Header theme={theme} onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')} version={version} crumbs={crumbs.length > 1 ? crumbs : []} />
+      <Header theme={theme} onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')} version={version} crumbs={crumbs.length > 1 ? crumbs : []} onOpenSettings={() => setSettingsOpen(true)} />
       <main className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
         {route.view === 'turnos' && <TurnosView onOpenDay={goDay} />}
         {route.view === 'day' && (
           <DayView day={route.day} onBack={goTurnos} onOpenCase={(name) => setRoute({ view: 'case', day: route.day, name })} />
         )}
-        {route.view === 'case' && <CaseView day={route.day} name={route.name} onBack={() => goDay(route.day)} />}
+        {route.view === 'case' && (
+          <CaseView day={route.day} name={route.name} onBack={() => goDay(route.day)} onOpenSettings={() => setSettingsOpen(true)} />
+        )}
       </main>
+      <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </div>
   )
 }
