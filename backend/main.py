@@ -46,6 +46,7 @@ class Config:
     url: str
     self_test: bool
     self_test_report: Path | None
+    probe_cli: str | None = None
 
 
 def dev_mode_allowed(requested: bool, frozen: bool) -> bool:
@@ -63,9 +64,11 @@ def parse_args(argv: list[str] | None = None) -> Config:
     parser.add_argument("--url", default=DEV_URL, help="URL del servidor de desarrollo")
     parser.add_argument("--self-test", action="store_true", help="verificar la instalación sin abrir la ventana")
     parser.add_argument("--self-test-report", type=Path, help="archivo JSON donde escribir el resultado")
+    parser.add_argument("--probe-cli", metavar="RUTA",
+                        help="(autoprueba) consultar con este claude.exe a una API simulada en 127.0.0.1")
     args = parser.parse_args(argv)
     return Config(dev=dev_mode_allowed(args.dev, is_frozen()), url=args.url, self_test=args.self_test,
-                  self_test_report=args.self_test_report)
+                  self_test_report=args.self_test_report, probe_cli=args.probe_cli)
 
 
 # --------------------------------------------------------------------------- autoprueba
@@ -139,7 +142,7 @@ def _webview_runtime_loads() -> bool:
     return True
 
 
-def self_test() -> dict[str, Any]:
+def self_test(probe_cli: str | None = None) -> dict[str, Any]:
     """Verifica que los módulos y la interfaz empaquetada funcionen. Sólo datos ficticios, sin red."""
     from version import __version__
 
@@ -152,7 +155,13 @@ def self_test() -> dict[str, Any]:
     checks["export_docx"] = _docx_export_works()
     if sys.platform == "win32":
         checks["webview_runtime"] = _webview_runtime_loads()
-    return {"ok": all(checks.values()), "version": __version__, "frozen": is_frozen(), "checks": checks}
+    report: dict[str, Any] = {"version": __version__, "frozen": is_frozen()}
+    if probe_cli:
+        import cli_probe
+
+        report["cli_probe"] = cli_probe.run(probe_cli)
+        checks["cli_probe"] = bool(report["cli_probe"]["ok"])
+    return {"ok": all(checks.values()), **report, "checks": checks}
 
 
 # --------------------------------------------------------------------------- aplicación
@@ -226,7 +235,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if config.self_test:
         try:
-            report = self_test()
+            report = self_test(config.probe_cli)
         except Exception as exc:  # el informe debe escribirse incluso si algo falla
             report = {"ok": False, "error": type(exc).__name__}
         payload = json.dumps(report, ensure_ascii=False, indent=2)
