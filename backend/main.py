@@ -111,6 +111,19 @@ def _claude_sdk_configured() -> bool:
             and "no-session-persistence" in options.extra_args)
 
 
+def _docx_export_works() -> bool:
+    """python-docx empaquetado con sus plantillas: un análisis ficticio con título, lista y tabla."""
+    import io
+
+    from docx import Document
+
+    from export import markdown_to_docx
+
+    data = markdown_to_docx("# Análisis\n\n- punto\n\n| A | B |\n|---|---|\n| 1 | 2 |\n")
+    doc = Document(io.BytesIO(data))
+    return doc.paragraphs[0].text == "Análisis" and doc.tables[0].cell(1, 1).text == "2"
+
+
 def _webview_runtime_loads() -> bool:
     """Carga el motor de la ventana (pythonnet + WebView2 vía WinForms) sin abrir ninguna ventana.
 
@@ -136,6 +149,7 @@ def self_test() -> dict[str, Any]:
     checks["prefs_validated"] = _prefs_validated()
     checks["sensitive_detector"] = _sensitive_detector_works()
     checks["claude_sdk"] = _claude_sdk_configured()
+    checks["export_docx"] = _docx_export_works()
     if sys.platform == "win32":
         checks["webview_runtime"] = _webview_runtime_loads()
     return {"ok": all(checks.values()), "version": __version__, "frozen": is_frozen(), "checks": checks}

@@ -12,10 +12,12 @@ import subprocess
 import sys
 import webbrowser
 from collections.abc import Callable
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 import claude_client
+import export
 import prompts
 from appdata import PrefStore
 from claude_client import ClaudeError, ClaudeSettings
@@ -282,3 +284,99 @@ class Api:
             return _error("invalid_url")
         webbrowser.open(url)
         return {"ok": True}
+
+    # ------------------------------------------------------------------ análisis de la jornada
+    def _analisis_payload(self, day: str) -> tuple[str, list[JSONDict], int]:
+        """Prompt con todos los casos y consultas del día, y los hallazgos del control previo."""
+        repo = self._repo()
+        cases = [(c.name, repo.read_case(day, c.name)) for c in repo.list_cases(day)]
+        consultas = repo.read_consultas(day)
+        prompt = prompts.build_analisis_prompt(day, cases, consultas)
+        found: list[JSONDict] = []
+        for name, text in cases:
+            found += [{**f, "case": name} for f in _findings("name", name) + _findings("case", text)]
+        for i, c in enumerate(consultas):
+            if any(c["archivo"] == name for name, _ in cases):
+                found += [{**f, "case": c["archivo"]}
+                          for f in _findings("history", c["pregunta"] + "\n" + c["respuesta"], i)]
+        return prompt, found, len(cases)
+
+    def start_analisis(self, day: str, confirm_token: str | None = None) -> JSONDict:
+        """Envía la jornada completa a Claude y guarda analisis.md al terminar.
+
+        Mismo control previo que las consultas: con hallazgos, bloquea salvo confirmación del texto exacto.
+        """
+        try:
+            prompt, found, count = self._analisis_payload(day)
+        except TurnosError as exc:
+            return _error(exc.code)
+        except OSError as exc:
+            log_exception(log, "No se pudo preparar el análisis", exc)
+            return _error("read_error")
+        if count == 0:
+            return _error("no_cases")
+        if len(prompt) > prompts.MAX_ANALYSIS_CHARS:
+            return _error("day_too_large")
+        token = confirmation_token(prompt)
+        if found and confirm_token != token:
+            return {"ok": False, "error": "sensitive", "findings": found, "token": token}
+
+        settings = self._claude_settings()
+        repo = self._repo()
+        query_fn = self._query_fn
+
+        async def work(on_text: Callable[[str], None]) -> JSONDict:
+            reply = await claude_client.ask(prompts.ANALISIS_SYSTEM, prompt, settings, on_text, query_fn=query_fn)
+            generated = datetime.now().strftime("%d-%m-%Y %H:%M")
+            document = prompts.analysis_document(prompts.day_label(day), reply.text, generated)
+            repo.write_analysis(day, document)
+            return {"analysis": document, "model": reply.model}
+
+        return {"ok": True, "stream_id": self._streams.start(work, _stream_error_code), "cases": count}
+
+    def get_analysis(self, day: str) -> JSONDict:
+        try:
+            return {"ok": True, "day": day, "text": self._repo().read_analysis(day)}
+        except TurnosError as exc:
+            return _error(exc.code)
+        except OSError as exc:
+            log_exception(log, "No se pudo leer el análisis", exc)
+            return _error("read_error")
+
+    def export_analysis(self, day: str, fmt: str) -> JSONDict:
+        """Guarda una copia del análisis en .md o .docx donde el usuario elija (por defecto, la carpeta del día)."""
+        if fmt not in export.FORMATS:
+            return _error("unsupported_format")
+        if self._window is None:
+            return _error("no_window")
+        try:
+            folder = self._repo().day_dir(day)
+            text = self._repo().read_analysis(day)
+        except TurnosError as exc:
+            return _error(exc.code)
+        if text is None:
+            return _error("no_analysis")
+        label, ext = export.FORMATS[fmt]
+        result = self._window.create_file_dialog(
+            _dialog_type("SAVE"), directory=str(folder), save_filename=f"analisis_{day}{ext}",
+            file_types=(f"{label} (*{ext})",),
+        )
+        if not result:
+            return {"ok": False, "cancelled": True}
+        target = Path(str(result[0] if isinstance(result, (list, tuple)) else result))
+        if target.suffix.lower() != ext:
+            target = target.with_name(target.name + ext)
+        return self.export_analysis_to(day, target, fmt)
+
+    def export_analysis_to(self, day: str, target: Path, fmt: str) -> JSONDict:
+        try:
+            text = self._repo().read_analysis(day)
+            if text is None:
+                return _error("no_analysis")
+            export.write_export(target, fmt, text, title=f"Análisis del turno {day}")
+        except TurnosError as exc:
+            return _error(exc.code)
+        except OSError as exc:
+            log_exception(log, "No se pudo exportar el análisis", exc)
+            return _error("write_error")
+        return {"ok": True, "path": str(target)}

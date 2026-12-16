@@ -1,3 +1,4 @@
 # Dependencias de la aplicación
 pywebview>=5.0
 claude-agent-sdk>=0.2.196,<0.3   # conversación con Claude a través de Claude Code (sin herramientas)
+python-docx>=1.1                 # exportación del análisis a Word (.docx)
