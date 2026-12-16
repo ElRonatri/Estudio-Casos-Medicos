@@ -1,0 +1,157 @@
+"""API expuesta a la interfaz React a través de `window.pywebview.api`.
+
+Cada método devuelve un diccionario JSON con ``ok`` y, si falla, un ``error`` con un código estable
+que la interfaz traduce. Los errores nunca llevan contenido clínico ni nombres de casos.
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+from appdata import PrefStore
+from privacy import log_exception
+from turnos import TurnosError, TurnosRepo, default_root
+from version import __version__
+
+JSONDict = dict[str, Any]
+
+log = logging.getLogger(__name__)
+
+
+def _error(code: str) -> JSONDict:
+    return {"ok": False, "error": code}
+
+
+def _dialog_type(name: str) -> Any:
+    """Compatibilidad entre pywebview 4.x (FOLDER_DIALOG) y 5.x+ (FileDialog.FOLDER)."""
+    import webview
+
+    file_dialog = getattr(webview, "FileDialog", None)
+    if file_dialog is not None:
+        return getattr(file_dialog, name)
+    return getattr(webview, f"{name}_DIALOG")
+
+
+class Api:
+    def __init__(self, prefs: PrefStore | None = None) -> None:
+        self._prefs = prefs or PrefStore()
+        self._window: Any | None = None  # webview.Window; "_" => pywebview no lo expone a JS
+
+    def _set_window(self, window: Any) -> None:
+        self._window = window
+
+    def shutdown(self) -> None:
+        """Cierre ordenado (las fases siguientes cancelan aquí las consultas en curso)."""
+
+    # ------------------------------------------------------------------ carpeta de turnos
+    def _root(self) -> Path:
+        saved = self._prefs.load().get("turnosRoot")
+        return Path(saved) if saved else default_root()
+
+    def _repo(self) -> TurnosRepo:
+        return TurnosRepo(self._root())
+
+    # ------------------------------------------------------------------ preferencias
+    def get_prefs(self) -> JSONDict:
+        """Preferencias guardadas (sólo claves y tipos permitidos; ver appdata.PREF_RULES)."""
+        return {"ok": True, "prefs": self._prefs.load()}
+
+    def set_pref(self, key: str, value: Any) -> JSONDict:
+        try:
+            saved = self._prefs.set(str(key), value)
+        except OSError as exc:
+            log_exception(log, "No se pudo guardar una preferencia", exc)
+            return _error("write_error")
+        return {"ok": saved} if saved else _error("invalid_pref")
+
+    # ------------------------------------------------------------------ info
+    def get_app_info(self) -> JSONDict:
+        root = self._root()
+        return {
+            "ok": True,
+            "version": __version__,
+            "root": str(root),
+            "root_exists": root.is_dir(),
+            "default_root": str(default_root()),
+        }
+
+    def choose_root_folder(self) -> JSONDict:
+        """Diálogo para elegir la carpeta raíz de turnos; se guarda en las preferencias."""
+        if self._window is None:
+            return _error("no_window")
+        result = self._window.create_file_dialog(_dialog_type("FOLDER"), directory=str(self._root()))
+        if not result:
+            return {"ok": False, "cancelled": True}
+        folder = str(result[0] if isinstance(result, (list, tuple)) else result)
+        if not self._prefs.set("turnosRoot", folder):
+            return _error("invalid_folder")
+        return {"ok": True, "root": folder}
+
+    def reset_root_folder(self) -> JSONDict:
+        self._prefs.set("turnosRoot", "")
+        return {"ok": True, "root": str(default_root())}
+
+    def create_root_folder(self) -> JSONDict:
+        try:
+            self._root().mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            log_exception(log, "No se pudo crear la carpeta de turnos", exc)
+            return _error("write_error")
+        return {"ok": True}
+
+    def open_folder(self, day: str | None = None) -> JSONDict:
+        """Abre la carpeta raíz (o la de un día) en el Explorador de Windows."""
+        try:
+            folder = self._repo().day_dir(day) if day else self._root()
+        except TurnosError as exc:
+            return _error(exc.code)
+        if not folder.is_dir():
+            return _error("day_not_found" if day else "root_not_found")
+        try:
+            if sys.platform == "win32":
+                os.startfile(folder)  # type: ignore[attr-defined,unused-ignore]  # noqa: S606
+            else:
+                subprocess.Popen(["xdg-open", str(folder)])  # noqa: S603,S607
+        except OSError as exc:
+            log_exception(log, "No se pudo abrir la carpeta", exc)
+            return _error("open_error")
+        return {"ok": True}
+
+    # ------------------------------------------------------------------ turnos
+    def list_days(self) -> JSONDict:
+        repo = self._repo()
+        try:
+            days = repo.list_days()
+        except OSError as exc:
+            log_exception(log, "No se pudo leer la carpeta de turnos", exc)
+            return _error("read_error")
+        return {"ok": True, "root": str(repo.root), "root_exists": repo.exists(),
+                "days": [d.to_json() for d in days]}
+
+    def list_cases(self, day: str) -> JSONDict:
+        try:
+            repo = self._repo()
+            cases = repo.list_cases(day)
+            return {"ok": True, "day": day, "cases": [c.to_json() for c in cases],
+                    "has_analysis": repo.read_analysis(day) is not None}
+        except TurnosError as exc:
+            return _error(exc.code)
+        except OSError as exc:
+            log_exception(log, "No se pudo leer un día", exc)
+            return _error("read_error")
+
+    def read_case(self, day: str, name: str) -> JSONDict:
+        try:
+            repo = self._repo()
+            return {"ok": True, "day": day, "name": name, "text": repo.read_case(day, name),
+                    "consultas": repo.read_consultas(day, name)}
+        except TurnosError as exc:
+            return _error(exc.code)
+        except OSError as exc:
+            log_exception(log, "No se pudo leer un caso", exc)
+            return _error("read_error")

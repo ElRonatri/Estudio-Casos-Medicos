@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# PyInstaller
+build/
+dist/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Datos clínicos: nunca subir casos reales ni carpetas de turnos
+Turnos/
+samples/
+*.pdf
+*.docx
+consultas.jsonl
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Herramientas de calidad
+.coverage
+coverage.xml
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+frontend/e2e/screenshots/

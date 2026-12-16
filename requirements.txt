@@ -1,0 +1,2 @@
+# Dependencias de la aplicación
+pywebview>=5.0
