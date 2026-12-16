@@ -1,0 +1,50 @@
+{
+  "appSubtitle": "Shift cases, questions and study with Claude",
+  "uiLanguage": "Interface language",
+  "themeToggle": "Toggle theme",
+  "refresh": "Refresh",
+  "back": "Back",
+  "nav": {
+    "turnos": "Shifts"
+  },
+  "root": {
+    "label": "Shifts folder",
+    "change": "Change folder…",
+    "reset": "Use the default folder",
+    "open": "Open in Explorer",
+    "create": "Create folder",
+    "missingTitle": "The shifts folder does not exist yet",
+    "missingBody": "Anonimize Medical should export cases to {0}\\YYYY-MM-DD\\. You can create it now or choose another folder."
+  },
+  "turnos": {
+    "title": "Shifts",
+    "empty": "No days with cases yet. Export anonymized cases from Anonimize Medical to a subfolder named after the date (YYYY-MM-DD).",
+    "cases": { "one": "{0} case", "other": "{0} cases" },
+    "consultas": { "one": "{0} question", "other": "{0} questions" },
+    "analysisDone": "Analyzed",
+    "analysisPending": "Not analyzed",
+    "today": "Today"
+  },
+  "day": {
+    "casesTitle": "Cases of the day",
+    "noCases": "This folder has no cases (.md).",
+    "analysisSoon": "The shift analysis arrives in phase 3."
+  },
+  "case": {
+    "chatSoon": "Chatting with Claude about this case arrives in phase 2."
+  },
+  "errors": {
+    "no_backend": "Could not connect to the application engine.",
+    "invalid_day": "The day's date is not valid.",
+    "day_not_found": "That day no longer exists in the shifts folder.",
+    "invalid_case": "The case name is not valid.",
+    "case_not_found": "That case no longer exists.",
+    "case_too_large": "The case is too large (over 2 MB).",
+    "read_error": "Could not read the shifts folder.",
+    "write_error": "Could not write to disk.",
+    "invalid_folder": "The chosen folder is not valid.",
+    "root_not_found": "The shifts folder does not exist.",
+    "open_error": "Could not open the folder.",
+    "generic": "An unexpected error occurred."
+  }
+}

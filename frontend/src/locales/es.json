@@ -1,0 +1,50 @@
+{
+  "appSubtitle": "Casos del turno, consultas y estudio con Claude",
+  "uiLanguage": "Idioma de la interfaz",
+  "themeToggle": "Cambiar tema",
+  "refresh": "Actualizar",
+  "back": "Volver",
+  "nav": {
+    "turnos": "Turnos"
+  },
+  "root": {
+    "label": "Carpeta de turnos",
+    "change": "Cambiar carpeta…",
+    "reset": "Usar la carpeta por defecto",
+    "open": "Abrir en el Explorador",
+    "create": "Crear carpeta",
+    "missingTitle": "La carpeta de turnos no existe todavía",
+    "missingBody": "Anonimize Medical debe exportar los casos en {0}\\AAAA-MM-DD\\. Puedes crearla ahora o elegir otra carpeta."
+  },
+  "turnos": {
+    "title": "Turnos",
+    "empty": "Aún no hay días con casos. Exporta casos anonimizados desde Anonimize Medical a una subcarpeta con la fecha (AAAA-MM-DD).",
+    "cases": { "one": "{0} caso", "other": "{0} casos" },
+    "consultas": { "one": "{0} consulta", "other": "{0} consultas" },
+    "analysisDone": "Con análisis",
+    "analysisPending": "Sin análisis",
+    "today": "Hoy"
+  },
+  "day": {
+    "casesTitle": "Casos del día",
+    "noCases": "Esta carpeta no tiene casos (.md).",
+    "analysisSoon": "El análisis de la jornada llega en la fase 3."
+  },
+  "case": {
+    "chatSoon": "El chat con Claude sobre este caso llega en la fase 2."
+  },
+  "errors": {
+    "no_backend": "No se pudo conectar con el motor de la aplicación.",
+    "invalid_day": "La fecha del día no es válida.",
+    "day_not_found": "Ese día ya no existe en la carpeta de turnos.",
+    "invalid_case": "El nombre del caso no es válido.",
+    "case_not_found": "Ese caso ya no existe.",
+    "case_too_large": "El caso es demasiado grande (más de 2 MB).",
+    "read_error": "No se pudo leer la carpeta de turnos.",
+    "write_error": "No se pudo escribir en el disco.",
+    "invalid_folder": "La carpeta elegida no es válida.",
+    "root_not_found": "La carpeta de turnos no existe.",
+    "open_error": "No se pudo abrir la carpeta.",
+    "generic": "Ocurrió un error inesperado."
+  }
+}

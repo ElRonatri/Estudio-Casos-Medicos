@@ -1,0 +1,44 @@
+// Puente hacia el backend de Python expuesto por PyWebView en `window.pywebview.api`.
+
+let apiPromise = null
+
+export function getApi(timeoutMs = 4000) {
+  if (!apiPromise) {
+    apiPromise = new Promise((resolve) => {
+      if (window.pywebview?.api) return resolve(window.pywebview.api)
+      const onReady = () => resolve(window.pywebview?.api ?? null)
+      window.addEventListener('pywebviewready', onReady, { once: true })
+      setTimeout(() => {
+        window.removeEventListener('pywebviewready', onReady)
+        resolve(window.pywebview?.api ?? null)
+      }, timeoutMs)
+    })
+  }
+  return apiPromise
+}
+
+async function call(method, ...args) {
+  const api = await getApi()
+  if (!api || typeof api[method] !== 'function') {
+    return { ok: false, error: 'no_backend' }
+  }
+  try {
+    const result = await api[method](...args)
+    return result ?? { ok: false, cancelled: true }
+  } catch (err) {
+    return { ok: false, error: 'generic', detail: String(err?.message ?? err) }
+  }
+}
+
+export const backend = {
+  info: () => call('get_app_info'),
+  // Carpeta de turnos
+  chooseRoot: () => call('choose_root_folder'),
+  resetRoot: () => call('reset_root_folder'),
+  createRoot: () => call('create_root_folder'),
+  openFolder: (day = null) => call('open_folder', day),
+  // Días y casos
+  listDays: () => call('list_days'),
+  listCases: (day) => call('list_cases', day),
+  readCase: (day, name) => call('read_case', day, name),
+}

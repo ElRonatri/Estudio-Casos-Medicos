@@ -1,0 +1,20 @@
+{
+  "version": "0.1.0",
+  "root": "C:\\Users\\medico\\Documents\\Turnos",
+  "root_exists": true,
+  "days": [
+    { "day": "2026-12-16", "cases": 3, "consultas": 4, "has_analysis": false },
+    { "day": "2026-12-15", "cases": 5, "consultas": 9, "has_analysis": true },
+    { "day": "2026-12-12", "cases": 1, "consultas": 0, "has_analysis": false }
+  ],
+  "cases": {
+    "2026-12-16": [
+      { "name": "caso_01_dolor_toracico.md", "size": 1200, "modified": 1797400000, "consultas": 2 },
+      { "name": "caso_02_fiebre_lactante.md", "size": 900, "modified": 1797403600, "consultas": 0 },
+      { "name": "caso_03_metrorragia.md", "size": 800, "modified": 1797407200, "consultas": 2 }
+    ]
+  },
+  "texts": {
+    "caso_01_dolor_toracico.md": "# Dolor torácico\n\nHombre de 58 años, dolor opresivo de 40 minutos. ECG sin supradesnivel.\n"
+  }
+}
