@@ -16,7 +16,7 @@ extend-exclude = ["frontend"]
 select = ["E", "F", "W", "I", "UP", "B"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["api", "appdata", "main", "privacy", "turnos", "version", "winstart"]
+known-first-party = ["api", "appdata", "claude_client", "main", "privacy", "prompts", "sensitive", "streams", "turnos", "version", "winstart"]
 
 # ---------------------------------------------------------------- tipos
 [tool.mypy]

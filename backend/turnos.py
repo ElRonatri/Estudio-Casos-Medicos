@@ -261,6 +261,15 @@ class TurnosRepo:
                 os.fsync(fh.fileno())
         return record
 
+    def write_case(self, day: Any, name: Any, text: str) -> Path:
+        """Reemplaza el texto de un caso existente (p. ej. para quitar un dato identificable)."""
+        path = self.case_path(day, name)
+        if len(text.encode("utf-8")) > MAX_CASE_BYTES:
+            raise TurnosError("case_too_large")
+        with self._lock:
+            _atomic_write(path, text)
+        return path
+
     def write_analysis(self, day: Any, text: str) -> Path:
         path = self._existing_day_dir(day) / ANALYSIS_FILE
         with self._lock:

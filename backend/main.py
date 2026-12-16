@@ -94,6 +94,23 @@ def _prefs_validated() -> bool:
     return sanitize_pref("theme", "dark") == "dark" and sanitize_pref("notas", "texto clínico") is None
 
 
+def _sensitive_detector_works() -> bool:
+    from sensitive import scan
+
+    found = [f.kind for f in scan("RUT 12.345.678-5, fono +56 9 8765 4321, Hb 13.1 g/dL")]
+    return found == ["rut", "phone"] and scan(SELF_TEST_CASE) == []
+
+
+def _claude_sdk_configured() -> bool:
+    """El SDK está empaquetado y las opciones salen sin herramientas ni persistencia (sin red)."""
+    import claude_client
+
+    with tempfile.TemporaryDirectory() as tmp:
+        options = claude_client.build_options("autoprueba", claude_client.ClaudeSettings(), tmp)
+    return (options.tools == [] and options.setting_sources == []
+            and "no-session-persistence" in options.extra_args)
+
+
 def _webview_runtime_loads() -> bool:
     """Carga el motor de la ventana (pythonnet + WebView2 vía WinForms) sin abrir ninguna ventana.
 
@@ -117,6 +134,8 @@ def self_test() -> dict[str, Any]:
     checks["frontend_bundled"] = find_frontend() is not None
     checks["turnos_roundtrip"] = _turnos_roundtrip()
     checks["prefs_validated"] = _prefs_validated()
+    checks["sensitive_detector"] = _sensitive_detector_works()
+    checks["claude_sdk"] = _claude_sdk_configured()
     if sys.platform == "win32":
         checks["webview_runtime"] = _webview_runtime_loads()
     return {"ok": all(checks.values()), "version": __version__, "frozen": is_frozen(), "checks": checks}
