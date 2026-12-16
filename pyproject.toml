@@ -1,0 +1,45 @@
+[project]
+name = "estudio-turnos"
+description = "Consulta y análisis de casos clínicos anonimizados con Claude (escritorio Windows, PyWebView)"
+requires-python = ">=3.10"
+license = "MIT"
+dynamic = ["version"]
+
+# ---------------------------------------------------------------- lint
+[tool.ruff]
+target-version = "py310"
+line-length = 120
+src = ["backend", "tests"]
+extend-exclude = ["frontend"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["api", "appdata", "main", "privacy", "turnos", "version", "winstart"]
+
+# ---------------------------------------------------------------- tipos
+[tool.mypy]
+python_version = "3.10"
+files = ["backend"]
+mypy_path = "backend"
+strict = true
+ignore_missing_imports = true
+warn_unreachable = true
+
+# ---------------------------------------------------------------- tests
+[tool.pytest.ini_options]
+pythonpath = ["backend"]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.coverage.run]
+source = ["backend"]
+branch = true
+omit = ["backend/winstart.py"]
+
+[tool.coverage.report]
+fail_under = 70
+show_missing = true
+skip_covered = true
+exclude_also = ["if __name__ == .__main__.:", "pragma: no cover", "if sys.platform == .win32.:"]
