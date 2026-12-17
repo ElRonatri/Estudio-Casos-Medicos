@@ -80,5 +80,57 @@
     "## Análisis por caso\n### caso_01_dolor_toracico\n- **Puntos clave:** SCA sin SDST con troponina elevada.\n- **Lo que estuvo bien:** ECG precoz.\n- **Brechas o dudas detectadas:** estratificación de riesgo.\n- **Diagnósticos diferenciales a considerar:** disección aórtica, TEP.\n\n",
     "## Temas a estudiar\n| Prioridad | Tema | Por qué |\n|---|---|---|\n| Alta | SCA sin SDST | Dudas en la estratificación |\n| Media | Fiebre sin foco < 3 meses | Criterios de bajo riesgo |\n| Baja | Metrorragia disfuncional | Caso de bajo riesgo |\n\n",
     "## Preguntas de repaso\n1. ¿Qué puntaje HEART indica alto riesgo?\n   **Respuesta:** 7 o más.\n\n## Referencias sugeridas\n- Guía GES Infarto agudo del miocardio (MINSAL).\n\nVerifica estas referencias y su vigencia antes de usarlas.\n"
-  ]
+  ],
+  "history": {
+    "ok": true,
+    "file_name": "historia_anonimizada.md",
+    "warnings": [],
+    "parts": [
+      {
+        "key": "encabezado",
+        "text": "# HOSPITAL [ORGANIZACION]\n\n- **Paciente:** [PACIENTE]\n- **RUT:** 12.345.678-5\n",
+        "notes": 0,
+        "title": "",
+        "findings": 1
+      },
+      {
+        "key": "2026-12-14",
+        "text": "## INGRESO MÉDICO\n\n- **Fecha:** 14/12/2026 10:32\n\nNeumonía adquirida en la comunidad. Inicia ceftriaxona.\n",
+        "notes": 1,
+        "title": "INGRESO MÉDICO",
+        "findings": 0
+      },
+      {
+        "key": "2026-12-15",
+        "text": "## EVOLUCIÓN MÉDICA\n\n- **Fecha:** 15/12/2026 08:10\n\nAfebril. Buena respuesta.\n\n## EVOLUCIÓN MÉDICA\n\n- **Fecha:** 16/12/2026 09:00\n\nMejor. Alta probable.\n",
+        "notes": 1,
+        "title": "EVOLUCIÓN MÉDICA",
+        "findings": 0
+      }
+    ]
+  },
+  "sala": {
+    "cama12_neumonia": {
+      "estado": "en_curso",
+      "alta": null,
+      "consultas": [],
+      "has_analysis": false,
+      "parts": {
+        "encabezado": "# HOSPITAL [ORGANIZACION]\n\n- **Paciente:** [PACIENTE]\n- **RUT:** 12.345.678-5\n",
+        "2026-12-14": "## INGRESO MÉDICO\n\n- **Fecha:** 14/12/2026 10:32\n\nNeumonía adquirida en la comunidad. Inicia ceftriaxona.\n",
+        "2026-12-15": "## EVOLUCIÓN MÉDICA\n\n- **Fecha:** 15/12/2026 08:10\n\nAfebril.\n"
+      }
+    },
+    "cama3_pielonefritis": {
+      "estado": "alta",
+      "alta": "2026-12-04",
+      "consultas": [],
+      "has_analysis": true,
+      "parts": {
+        "2026-12-01": "## INGRESO\n\nPielonefritis aguda.\n",
+        "2026-12-02": "## EVOLUCIÓN\n\nAfebril.\n",
+        "2026-12-03": "## EVOLUCIÓN\n\nAlta mañana.\n"
+      }
+    }
+  }
 }

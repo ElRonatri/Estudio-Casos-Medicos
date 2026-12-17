@@ -12,6 +12,7 @@ import { chromium } from 'playwright'
 import ui from './ui.mjs'
 import consulta from './consulta.mjs'
 import jornada from './jornada.mjs'
+import sala from './sala.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const DIST = join(ROOT, 'dist')
@@ -43,7 +44,7 @@ const check = (ok, message) => {
 
 const browser = await chromium.launch()
 try {
-  for (const [name, suite] of [['Interfaz', ui], ['Consulta por caso', consulta], ['Jornada', jornada]]) {
+  for (const [name, suite] of [['Interfaz', ui], ['Consulta por caso', consulta], ['Jornada', jornada], ['Sala', sala]]) {
     console.log(`\n== ${name}`)
     await suite({ browser, url, fixture, check, screenshots })
   }

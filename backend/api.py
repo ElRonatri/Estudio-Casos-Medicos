@@ -22,9 +22,11 @@ import prompts
 from appdata import PrefStore
 from claude_client import ClaudeError, ClaudeSettings
 from privacy import log_exception
+from sala import SalaRepo
 from sensitive import confirmation_token, scan
+from splitter import MAX_SOURCE_CHARS, split_history
 from streams import StreamRegistry
-from turnos import TurnosError, TurnosRepo, default_root
+from turnos import TurnosError, TurnosRepo, default_root, documents_dir
 from version import __version__
 
 JSONDict = dict[str, Any]
@@ -33,6 +35,8 @@ log = logging.getLogger(__name__)
 
 
 MAX_QUESTION_CHARS = 20_000
+MAX_HISTORY_FILE_BYTES = 8 * 1024 * 1024
+HISTORY_FILE_TYPES = ("Markdown (*.md)", "Texto (*.txt)")
 CONTEXT_CHARS = 40  # texto alrededor de cada hallazgo que se muestra en el aviso
 
 
@@ -94,6 +98,9 @@ class Api:
     def _repo(self) -> TurnosRepo:
         return TurnosRepo(self._root())
 
+    def _sala(self) -> SalaRepo:
+        return SalaRepo(self._root())
+
     # ------------------------------------------------------------------ preferencias
     def get_prefs(self) -> JSONDict:
         """Preferencias guardadas (sólo claves y tipos permitidos; ver appdata.PREF_RULES)."""
@@ -150,6 +157,9 @@ class Api:
             return _error(exc.code)
         if not folder.is_dir():
             return _error("day_not_found" if day else "root_not_found")
+        return self._open_in_explorer(folder)
+
+    def _open_in_explorer(self, folder: Path) -> JSONDict:
         try:
             if sys.platform == "win32":
                 os.startfile(folder)  # type: ignore[attr-defined,unused-ignore]  # noqa: S606
@@ -380,3 +390,111 @@ class Api:
             log_exception(log, "No se pudo exportar el análisis", exc)
             return _error("write_error")
         return {"ok": True, "path": str(target)}
+
+    # ------------------------------------------------------------------ sala (hospitalizados)
+    def list_sala(self) -> JSONDict:
+        try:
+            cases = self._sala().list_cases()
+        except OSError as exc:
+            log_exception(log, "No se pudo leer la carpeta de sala", exc)
+            return _error("read_error")
+        return {"ok": True, "root_exists": self._root().is_dir(), "cases": [c.to_json() for c in cases]}
+
+    def preview_history(self, text: Any) -> JSONDict:
+        """Propuesta de separación por día, con los posibles datos sensibles de cada parte."""
+        if not isinstance(text, str):
+            return _error("invalid_text")
+        if len(text) > MAX_SOURCE_CHARS:
+            return _error("history_too_large")
+        result = split_history(text)
+        parts = [{**p.to_json(), "findings": len(scan(p.text))} for p in result.parts]
+        out: JSONDict = {"ok": True, "parts": parts, "warnings": result.warnings}
+        if "no_dates" in result.warnings:
+            out["whole"] = text.strip() + "\n"  # para importarlo como un solo día si el usuario quiere
+        return out
+
+    def choose_history_file(self) -> JSONDict:
+        """Elige el .md exportado por Anonimize Medical y devuelve la propuesta de separación.
+
+        El archivo sólo se lee: lo que se guarda son las partes que el usuario confirme, en la carpeta de sala.
+        """
+        if self._window is None:
+            return _error("no_window")
+        result = self._window.create_file_dialog(_dialog_type("OPEN"), directory=str(documents_dir()),
+                                                 allow_multiple=False, file_types=HISTORY_FILE_TYPES)
+        if not result:
+            return {"ok": False, "cancelled": True}
+        return self.read_history_file(Path(str(result[0] if isinstance(result, (list, tuple)) else result)))
+
+    def read_history_file(self, path: Path) -> JSONDict:
+        try:
+            if path.stat().st_size > MAX_HISTORY_FILE_BYTES:
+                return _error("history_too_large")
+            text = path.read_text(encoding="utf-8-sig", errors="replace")
+        except OSError as exc:
+            log_exception(log, "No se pudo leer la historia elegida", exc)
+            return _error("read_error")
+        return {**self.preview_history(text), "file_name": path.name}
+
+    def compare_import(self, case_id: Any, parts: Any) -> JSONDict:
+        """Qué partes son nuevas, iguales o distintas a lo guardado (y si el caso ya existe)."""
+        try:
+            sala = self._sala()
+            items = sala.compare_import(case_id, parts)
+            exists = sala.case_dir(case_id).is_dir()
+        except TurnosError as exc:
+            return _error(exc.code)
+        except OSError as exc:
+            log_exception(log, "No se pudo comparar la importación", exc)
+            return _error("read_error")
+        return {"ok": True, "exists": exists, "items": items, "id_findings": _findings("name", str(case_id))}
+
+    def apply_import(self, case_id: Any, parts: Any, replace: Any = None) -> JSONDict:
+        try:
+            counts = self._sala().apply_import(case_id, parts, replace if replace is not None else [])
+        except TurnosError as exc:
+            return _error(exc.code)
+        except OSError as exc:
+            log_exception(log, "No se pudo guardar la importación", exc)
+            return _error("write_error")
+        return {"ok": True, "counts": counts}
+
+    def read_sala_case(self, case_id: Any) -> JSONDict:
+        try:
+            sala = self._sala()
+            return {"ok": True, "case": sala.summary(case_id).to_json(),
+                    "parts": [{"key": k, "text": v} for k, v in sala.read_parts(case_id).items()],
+                    "consultas": sala.read_consultas(case_id)}
+        except TurnosError as exc:
+            return _error(exc.code)
+        except OSError as exc:
+            log_exception(log, "No se pudo leer un caso de sala", exc)
+            return _error("read_error")
+
+    def save_sala_part(self, case_id: Any, key: Any, text: Any) -> JSONDict:
+        try:
+            self._sala().write_part(case_id, key, text)
+        except TurnosError as exc:
+            return _error(exc.code)
+        except OSError as exc:
+            log_exception(log, "No se pudo guardar un día de un caso de sala", exc)
+            return _error("write_error")
+        return {"ok": True}
+
+    def set_sala_state(self, case_id: Any, estado: Any, alta: Any = None) -> JSONDict:
+        try:
+            return {"ok": True, "case": self._sala().set_state(case_id, estado, alta).to_json()}
+        except TurnosError as exc:
+            return _error(exc.code)
+        except OSError as exc:
+            log_exception(log, "No se pudo guardar el estado de un caso de sala", exc)
+            return _error("write_error")
+
+    def open_sala_folder(self, case_id: Any) -> JSONDict:
+        try:
+            folder = self._sala().case_dir(case_id)
+        except TurnosError as exc:
+            return _error(exc.code)
+        if not folder.is_dir():
+            return _error("case_not_found")
+        return self._open_in_explorer(folder)

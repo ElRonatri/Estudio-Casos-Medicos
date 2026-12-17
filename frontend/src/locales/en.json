@@ -5,7 +5,8 @@
   "refresh": "Refresh",
   "back": "Back",
   "nav": {
-    "turnos": "Shifts"
+    "turnos": "Shifts",
+    "sala": "Ward"
   },
   "root": {
     "label": "Shifts folder",
@@ -79,7 +80,11 @@
     "day_too_large": "The day's cases are too long for a single analysis.",
     "no_analysis": "This day has no analysis yet.",
     "unsupported_format": "Unsupported format.",
-    "no_window": "An unexpected error occurred."
+    "no_window": "An unexpected error occurred.",
+    "invalid_parts": "The import parts are not valid.",
+    "case_exists": "A case with that name already exists.",
+    "invalid_state": "An unexpected error occurred.",
+    "history_too_large": "The file is too large (over 8 MB)."
   },
   "cancel": "Cancel",
   "close": "Close",
@@ -159,5 +164,82 @@
       "no_cases": "This day has no cases to analyze.",
       "day_too_large": "The day's cases are too long for a single analysis."
     }
+  },
+  "sala": {
+    "title": "Ward cases",
+    "empty": "No ward cases yet. Import an inpatient's record: the .md you export with Anonimize Medical from the full PDF of the health system.",
+    "import": "Import record",
+    "open": "Ongoing",
+    "discharged": "Discharged",
+    "days": {
+      "one": "{0} day recorded",
+      "other": "{0} days recorded"
+    },
+    "stay": {
+      "one": "{0} day of stay",
+      "other": "{0} days of stay"
+    },
+    "dischargedOn": "Discharged: {0}"
+  },
+  "import": {
+    "title": "Import record",
+    "intro": "Choose the .md you exported with Anonimize Medical from the full PDF of the hospital stay. The app proposes one part per day: review and fix it before saving. The chosen file is only read; the parts you confirm are saved in the case folder.",
+    "choose": "Choose file…",
+    "another": "Choose another file",
+    "file": "File: {0}",
+    "target": "Save to",
+    "newCase": "New case",
+    "existingCase": "Existing case",
+    "caseId": "Case name",
+    "caseIdHint": "No identifiable data. For example: bed12_pneumonia.",
+    "caseIdFindings": "The name seems to contain identifiable data.",
+    "caseExists": "A case with that name already exists. Choose «Existing case» to update it.",
+    "pickCase": "Choose a case…",
+    "parts": "Proposed parts",
+    "header": "Case header",
+    "notes": {
+      "one": "{0} note",
+      "other": "{0} notes"
+    },
+    "findings": {
+      "one": "{0} possible identifier",
+      "other": "{0} possible identifiers"
+    },
+    "status": {
+      "new": "New",
+      "same": "Unchanged",
+      "changed": "Changed"
+    },
+    "replace": "Replace saved version",
+    "merge": "Merge with previous",
+    "show": "Show text",
+    "hide": "Hide text",
+    "cutHere": "Cut here",
+    "cutHint": "If two notes ended up together, hover the line where the second one starts and click «Cut here». Changing a part's date to another part's date merges them.",
+    "date": "Date",
+    "needsDate": "Give every part a date to save.",
+    "save": "Save",
+    "summary": "{0} will be added, {1} replaced and {2} kept as they are.",
+    "asSingleDay": "Import as a single day",
+    "warnings": {
+      "no_dates": "No note dates were found. Check that Anonimize Medical did not anonymize the visit dates («anonymize all dates» option), or import it as a single day.",
+      "future_dates": "Some dates are after today: check they were detected correctly.",
+      "wide_span": "The dates span more than 6 months: check they were detected correctly.",
+      "too_large": "The document is too large."
+    }
+  },
+  "salaCase": {
+    "timeline": "Progress",
+    "header": "Header",
+    "dayN": "Day {0}",
+    "importUpdate": "Import update",
+    "discharge": "Discharge",
+    "dischargeDate": "Discharge date",
+    "confirmDischarge": "Confirm discharge",
+    "reopen": "Reopen",
+    "openFolder": "Open folder",
+    "save": "Save",
+    "editHint": "You are editing this day's file in the case folder. Remove identifiable data and save.",
+    "empty": "This case has no days yet. Import the record."
   }
 }

@@ -59,7 +59,47 @@ export function mockBackend(fixture, { prefs = null } = {}) {
         S[id] = { chunks: D.analysis_chunks.slice(), text: '', day, analysis: true };
         return { ok: true, stream_id: id, cases: names.length };
       },
+      // Sala: casos que se siguen varios días (D.sala[id] = { estado, alta, parts: {clave: texto}, ... }).
+      list_sala: async () => ({ ok: true, root_exists: D.root_exists, cases: Object.keys(D.sala).map(summary)
+        .sort((a, b) => (a.estado === 'alta') - (b.estado === 'alta') || (b.ultimo ?? '').localeCompare(a.ultimo ?? '')) }),
+      choose_history_file: async () => structuredClone(D.history),
+      compare_import: async (id, parts) => {
+        if (!/^[A-Za-z0-9_ -]{1,80}$/.test(id)) return { ok: false, error: 'invalid_case' };
+        const saved = D.sala[id]?.parts ?? {};
+        const items = parts.map((p) => ({ key: p.key, status: !(p.key in saved) ? 'new' : norm(saved[p.key]) === norm(p.text) ? 'same' : 'changed' }));
+        return { ok: true, exists: id in D.sala, items, id_findings: findAll(id, 'name') };
+      },
+      apply_import: async (id, parts, replace) => {
+        const c = (D.sala[id] ??= { estado: 'en_curso', alta: null, consultas: [], has_analysis: false, parts: {} });
+        const counts = { added: 0, replaced: 0, same: 0, kept: 0 };
+        for (const p of parts) {
+          if (!(p.key in c.parts)) { c.parts[p.key] = p.text; counts.added++ }
+          else if (norm(c.parts[p.key]) === norm(p.text)) counts.same++
+          else if (replace.includes(p.key)) { c.parts[p.key] = p.text; counts.replaced++ }
+          else counts.kept++
+        }
+        return { ok: true, counts };
+      },
+      read_sala_case: async (id) => D.sala[id] ? { ok: true, case: summary(id), consultas: [...D.sala[id].consultas],
+        parts: keysOf(D.sala[id]).map((k) => ({ key: k, text: D.sala[id].parts[k] })) } : { ok: false, error: 'case_not_found' },
+      save_sala_part: async (id, key, text) => { D.sala[id].parts[key] = text; return { ok: true } },
+      set_sala_state: async (id, estado, alta) => {
+        if (estado === 'alta' && !alta) return { ok: false, error: 'invalid_day' };
+        Object.assign(D.sala[id], { estado, alta: estado === 'alta' ? alta : null });
+        return { ok: true, case: summary(id) };
+      },
+      open_sala_folder: async () => ({ ok: true }),
     };
+    const norm = (t) => t.split('\\n').map((l) => l.trim().split(' ').filter(Boolean).join(' ')).filter(Boolean).join('\\n');
+    const keysOf = (c) => Object.keys(c.parts).sort((a, b) => (a === 'encabezado' ? -1 : b === 'encabezado' ? 1 : a.localeCompare(b)));
+    function summary(id) {
+      const c = D.sala[id];
+      const days = keysOf(c).filter((k) => k !== 'encabezado');
+      const first = days[0] ?? null, last = days.at(-1) ?? null;
+      const span = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000) + 1;
+      return { id, estado: c.estado, alta: c.alta, dias: days.length, primero: first, ultimo: last,
+        estadia: first ? span(first, c.alta ?? last) : 0, consultas: c.consultas.length, has_analysis: c.has_analysis, modified: 0 };
+    }
     const S = {};
     let streams = 0;
     function findAll(text, segment) {
