@@ -113,10 +113,46 @@ def _is_case_file(path: Path) -> bool:
     return path.is_file() and valid_case_name(path.name)
 
 
-def _atomic_write(path: Path, text: str) -> None:
+def atomic_write(path: Path, text: str) -> None:
     tmp = path.with_name(f".{path.name}.tmp")
     tmp.write_text(text, encoding="utf-8", newline="\n")
     os.replace(tmp, path)  # nunca queda un archivo a medias
+
+
+def read_jsonl(path: Path, fields: tuple[str, ...]) -> list[dict[str, str]]:
+    """Lectura tolerante: se ignoran líneas dañadas o incompletas (p. ej. un corte de luz)."""
+    try:
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return []
+    records = []
+    for line in lines:
+        try:
+            raw = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(raw, dict) and all(isinstance(raw.get(k), str) for k in fields):
+            records.append({k: raw[k] for k in fields})
+    return records
+
+
+def append_jsonl(path: Path, record: dict[str, str], lock: threading.Lock) -> None:
+    """Agrega una línea JSON (una sola escritura, con fsync)."""
+    line = json.dumps(record, ensure_ascii=False) + "\n"
+    with lock:
+        # Si la última línea quedó a medias (cierre abrupto), se empieza en una línea nueva.
+        prefix = ""
+        try:
+            if path.stat().st_size > 0:
+                with path.open("rb") as fh:
+                    fh.seek(-1, os.SEEK_END)
+                    prefix = "" if fh.read(1) == b"\n" else "\n"
+        except FileNotFoundError:
+            pass
+        with path.open("a", encoding="utf-8", newline="\n") as fh:
+            fh.write(prefix + line)
+            fh.flush()
+            os.fsync(fh.fileno())
 
 
 # --------------------------------------------------------------------------- repositorio
@@ -208,21 +244,7 @@ class TurnosRepo:
 
     @staticmethod
     def _read_consultas_file(folder: Path) -> list[dict[str, str]]:
-        """Lectura tolerante: se ignoran líneas dañadas o incompletas (p. ej. un corte de luz)."""
-        path = folder / CONSULTAS_FILE
-        try:
-            lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
-        except OSError:
-            return []
-        records = []
-        for line in lines:
-            try:
-                raw = json.loads(line)
-            except ValueError:
-                continue
-            if isinstance(raw, dict) and all(isinstance(raw.get(k), str) for k in CONSULTA_FIELDS):
-                records.append({k: raw[k] for k in CONSULTA_FIELDS})
-        return records
+        return read_jsonl(folder / CONSULTAS_FILE, CONSULTA_FIELDS)
 
     def read_analysis(self, day: Any) -> str | None:
         path = self._existing_day_dir(day) / ANALYSIS_FILE
@@ -243,22 +265,7 @@ class TurnosRepo:
             "pregunta": pregunta,
             "respuesta": respuesta,
         }
-        line = json.dumps(record, ensure_ascii=False) + "\n"
-        path = self.day_dir(day) / CONSULTAS_FILE
-        with self._lock:
-            # Si la última línea quedó a medias (cierre abrupto), se empieza en una línea nueva.
-            prefix = ""
-            try:
-                if path.stat().st_size > 0:
-                    with path.open("rb") as fh:
-                        fh.seek(-1, os.SEEK_END)
-                        prefix = "" if fh.read(1) == b"\n" else "\n"
-            except FileNotFoundError:
-                pass
-            with path.open("a", encoding="utf-8", newline="\n") as fh:
-                fh.write(prefix + line)
-                fh.flush()
-                os.fsync(fh.fileno())
+        append_jsonl(self.day_dir(day) / CONSULTAS_FILE, record, self._lock)
         return record
 
     def write_case(self, day: Any, name: Any, text: str) -> Path:
@@ -267,11 +274,11 @@ class TurnosRepo:
         if len(text.encode("utf-8")) > MAX_CASE_BYTES:
             raise TurnosError("case_too_large")
         with self._lock:
-            _atomic_write(path, text)
+            atomic_write(path, text)
         return path
 
     def write_analysis(self, day: Any, text: str) -> Path:
         path = self._existing_day_dir(day) / ANALYSIS_FILE
         with self._lock:
-            _atomic_write(path, text)
+            atomic_write(path, text)
         return path
