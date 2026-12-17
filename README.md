@@ -144,7 +144,8 @@ SDK **no** se empaqueta: se usa el `claude.exe` instalado.
 El CI (`.github/workflows/ci.yml`) además compila en Windows, ejecuta la autoprueba con una
 consulta real de `claude.exe` contra la API simulada, prueba el ZIP descargado de internet
 (marca *Mark of the Web*) y publica el ZIP con su SHA-256 como artefacto. Un tag `vX.Y.Z` igual
-a `backend/version.py` publica un release (`release.yml`).
+a `backend/version.py` publica un release (`release.yml`): empujando el tag con git, o
+publicando desde la web de GitHub un release con ese tag (el workflow le adjunta el ZIP).
 
 ## Estructura
 

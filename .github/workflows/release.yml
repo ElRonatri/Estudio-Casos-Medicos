@@ -1,14 +1,26 @@
 name: Release
 
-# Al empujar un tag vX.Y.Z (igual a backend/version.py): compila, prueba y publica el ZIP de
-# Windows con su SHA256SUMS.txt como release de GitHub.
+# Publica el ZIP de Windows con su SHA256SUMS.txt como release de GitHub, de dos formas:
+#   - empujando un tag vX.Y.Z (igual a backend/version.py): crea el release;
+#   - publicando desde la web un release (o borrador) con ese tag: le adjunta los archivos.
+# Si se dan ambos eventos para el mismo tag, las ejecuciones van en fila y la segunda sólo
+# reemplaza los archivos.
 
 on:
   push:
     tags: ["v*"]
+  release:
+    types: [published]
+
+concurrency:
+  group: release-${{ github.event.release.tag_name || github.ref_name }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
+
+env:
+  TAG: ${{ github.event.release.tag_name || github.ref_name }}
 
 jobs:
   check:
@@ -16,10 +28,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
       - run: |
           VERSION=$(python3 -c "import sys; sys.path.insert(0, 'backend'); import version; print(version.__version__)")
-          if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
-            echo "El tag $GITHUB_REF_NAME no coincide con backend/version.py ($VERSION)"; exit 1
+          if [ "v$VERSION" != "$TAG" ]; then
+            echo "El tag $TAG no coincide con backend/version.py ($VERSION)"; exit 1
           fi
 
   build:
@@ -39,4 +53,10 @@ jobs:
           path: release
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" release/* --repo "$GITHUB_REPOSITORY" --title "Estudio Turnos $GITHUB_REF_NAME" --generate-notes
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" release/* --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
+          else
+            gh release create "$TAG" release/* --repo "$GITHUB_REPOSITORY" --title "Estudio Turnos $TAG" --generate-notes
+          fi
