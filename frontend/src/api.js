@@ -55,4 +55,14 @@ export const backend = {
   startAnalisis: (day, token = null) => call('start_analisis', day, token),
   getAnalysis: (day) => call('get_analysis', day),
   exportAnalysis: (day, fmt) => call('export_analysis', day, fmt),
+  // Sala (hospitalizados): un caso que se sigue varios días
+  listSala: () => call('list_sala'),
+  chooseHistory: () => call('choose_history_file'),
+  previewHistory: (text) => call('preview_history', text),
+  compareImport: (id, parts) => call('compare_import', id, parts),
+  applyImport: (id, parts, replace = []) => call('apply_import', id, parts, replace),
+  readSalaCase: (id) => call('read_sala_case', id),
+  saveSalaPart: (id, key, text) => call('save_sala_part', id, key, text),
+  setSalaState: (id, estado, alta = null) => call('set_sala_state', id, estado, alta),
+  openSalaFolder: (id) => call('open_sala_folder', id),
 }

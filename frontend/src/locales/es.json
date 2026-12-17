@@ -5,7 +5,8 @@
   "refresh": "Actualizar",
   "back": "Volver",
   "nav": {
-    "turnos": "Turnos"
+    "turnos": "Turnos",
+    "sala": "Sala"
   },
   "root": {
     "label": "Carpeta de turnos",
@@ -79,7 +80,11 @@
     "day_too_large": "Los casos del día son demasiado extensos para un solo análisis.",
     "no_analysis": "Este día aún no tiene análisis.",
     "unsupported_format": "Formato no soportado.",
-    "no_window": "Ocurrió un error inesperado."
+    "no_window": "Ocurrió un error inesperado.",
+    "invalid_parts": "Las partes de la importación no son válidas.",
+    "case_exists": "Ya existe un caso con ese nombre.",
+    "invalid_state": "Ocurrió un error inesperado.",
+    "history_too_large": "El archivo es demasiado grande (más de 8 MB)."
   },
   "cancel": "Cancelar",
   "close": "Cerrar",
@@ -159,5 +164,82 @@
       "no_cases": "Este día no tiene casos para analizar.",
       "day_too_large": "Los casos del día son demasiado extensos para un solo análisis."
     }
+  },
+  "sala": {
+    "title": "Casos de sala",
+    "empty": "Aún no hay casos de sala. Importa la historia de un paciente hospitalizado: el .md que exportas con Anonimize Medical a partir del PDF completo del sistema de salud.",
+    "import": "Importar historia",
+    "open": "En curso",
+    "discharged": "De alta",
+    "days": {
+      "one": "{0} día registrado",
+      "other": "{0} días registrados"
+    },
+    "stay": {
+      "one": "{0} día de estadía",
+      "other": "{0} días de estadía"
+    },
+    "dischargedOn": "Alta: {0}"
+  },
+  "import": {
+    "title": "Importar historia",
+    "intro": "Elige el .md que exportaste con Anonimize Medical a partir del PDF completo de la hospitalización. La aplicación propone una parte por día: revísala y corrígela antes de guardar. El archivo elegido solo se lee; se guardan las partes que confirmes, en la carpeta del caso.",
+    "choose": "Elegir archivo…",
+    "another": "Elegir otro archivo",
+    "file": "Archivo: {0}",
+    "target": "Guardar en",
+    "newCase": "Caso nuevo",
+    "existingCase": "Caso existente",
+    "caseId": "Nombre del caso",
+    "caseIdHint": "Sin datos identificables. Por ejemplo: cama12_neumonia.",
+    "caseIdFindings": "El nombre parece contener un dato identificable.",
+    "caseExists": "Ya existe un caso con ese nombre. Elige «Caso existente» para actualizarlo.",
+    "pickCase": "Elige un caso…",
+    "parts": "Partes propuestas",
+    "header": "Encabezado del caso",
+    "notes": {
+      "one": "{0} nota",
+      "other": "{0} notas"
+    },
+    "findings": {
+      "one": "{0} posible dato identificable",
+      "other": "{0} posibles datos identificables"
+    },
+    "status": {
+      "new": "Nuevo",
+      "same": "Sin cambios",
+      "changed": "Cambió"
+    },
+    "replace": "Reemplazar lo guardado",
+    "merge": "Unir con la anterior",
+    "show": "Ver texto",
+    "hide": "Ocultar texto",
+    "cutHere": "Cortar aquí",
+    "cutHint": "Si dos notas quedaron juntas, pasa el cursor por la línea donde empieza la segunda y pulsa «Cortar aquí». Al cambiar la fecha de una parte a la de otra, se juntan.",
+    "date": "Fecha",
+    "needsDate": "Asigna una fecha a cada parte para poder guardar.",
+    "save": "Guardar",
+    "summary": "Se agregarán {0}, se reemplazarán {1} y se conservarán {2} como están.",
+    "asSingleDay": "Importar como un solo día",
+    "warnings": {
+      "no_dates": "No se encontraron fechas de notas. Revisa que Anonimize Medical no haya anonimizado las fechas de atención (opción «anonimizar todas las fechas»), o impórtalo como un solo día.",
+      "future_dates": "Hay fechas posteriores a hoy: revisa que estén bien detectadas.",
+      "wide_span": "Las fechas abarcan más de 6 meses: revisa que estén bien detectadas.",
+      "too_large": "El documento es demasiado grande."
+    }
+  },
+  "salaCase": {
+    "timeline": "Evolución",
+    "header": "Encabezado",
+    "dayN": "Día {0}",
+    "importUpdate": "Importar actualización",
+    "discharge": "Dar de alta",
+    "dischargeDate": "Fecha de alta",
+    "confirmDischarge": "Confirmar alta",
+    "reopen": "Reabrir",
+    "openFolder": "Abrir carpeta",
+    "save": "Guardar",
+    "editHint": "Estás editando el archivo de este día en la carpeta del caso. Quita los datos identificables y guarda.",
+    "empty": "Este caso todavía no tiene días. Importa la historia."
   }
 }
