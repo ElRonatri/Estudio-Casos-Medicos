@@ -1,12 +1,14 @@
 # Estudio Turnos
 
 Aplicación de escritorio para Windows, de uso personal, para **consultar con Claude los casos
-clínicos del turno** y, al final de la jornada, **analizarlos y decidir qué estudiar**.
+clínicos del turno** y, al final de la jornada, **analizarlos y decidir qué estudiar**. También
+sirve para los **pacientes hospitalizados en sala**, que se siguen durante varios días: la historia
+completa se separa por día y se analiza la evolución del caso.
 
 Los casos llegan ya anonimizados desde
 [Anonimize Medical](https://github.com/ElRonatri/anonimize-medical.info), exportados como `.md`.
-Estudio Turnos los lee desde una carpeta por día, permite preguntar sobre cada caso y genera un
-análisis docente de la jornada que se puede exportar a Markdown o Word.
+Estudio Turnos los lee desde una carpeta por día (turnos) o por caso (sala), permite preguntar
+sobre cada caso y genera un análisis docente que se puede exportar a Markdown o Word.
 
 > **Material docente.** Las respuestas y el análisis apoyan el estudio y el razonamiento del
 > médico; no reemplazan el juicio clínico ni son indicaciones para los pacientes. Verifica las
@@ -32,6 +34,37 @@ análisis docente de la jornada que se puede exportar a Markdown o Word.
 
    El resultado se guarda en `analisis.md` y se puede **exportar a .md o .docx**.
 
+### Sala (hospitalizados)
+
+El sistema de salud (SISMAULE) descarga un solo PDF con toda la hospitalización, desde el ingreso
+hasta la última evolución. Estudio Turnos lo separa en un archivo por día:
+
+1. Pasa el PDF por Anonimize Medical y exporta el `.md`. **No anonimices las fechas de atención**
+   (opción «anonimizar todas las fechas»): son las que permiten separar los días. Las fechas de
+   nacimiento sí deben quedar anonimizadas.
+2. En la pestaña **Sala**, pulsa **Importar historia** y elige el `.md` (también acepta `.txt`).
+   La aplicación propone un **encabezado** (datos del ingreso) y una parte por fecha de nota.
+3. Revisa la propuesta antes de guardar:
+   - **Cortar aquí**: si dos notas quedaron juntas, corta en la línea donde empieza la segunda.
+   - **Unir con la anterior**: si una nota quedó partida.
+   - **Fecha**: corrígela; si coincide con la de otra parte, ambas se juntan.
+   - Se marcan las partes con posibles datos identificables y los avisos (sin fechas, fechas
+     futuras, más de 6 meses). Si no hay fechas, puedes importarla como un solo día.
+4. Pon un **nombre al caso** sin datos identificables (por ejemplo `cama12_neumonia`) y guarda.
+5. Al día siguiente, descarga de nuevo el PDF completo e impórtalo sobre el **caso existente**
+   (botón **Importar actualización**): cada día aparece como *Nuevo*, *Sin cambios* o *Cambió*,
+   y sólo se reemplaza lo que marques. Los días que ya tenías se conservan.
+6. En el caso verás la **evolución** día a día. Puedes editar un día, **consultar a Claude**
+   (recibe el encabezado, los días y tus últimas 10 consultas) y pedir el **Análisis del caso**:
+   resumen, línea de tiempo, decisiones clave, respuesta al tratamiento, qué vigilar y anticipar,
+   brechas, diferenciales, temas a estudiar, esquemas, preguntas de repaso y referencias. Se
+   guarda en `analisis.md` y se exporta a .md o .docx.
+7. **Dar de alta** pasa el caso al grupo «De alta» con su fecha; **Reabrir** lo devuelve a curso.
+
+Si la historia supera el límite de lo que se envía en una consulta, se mandan el primer día y los
+más recientes, y la aplicación avisa qué días se omitieron. El control de datos sensibles revisa
+el encabezado, cada día y la pregunta, y resalta el hallazgo en el día donde está.
+
 ### Carpeta de datos
 
 ```
@@ -41,17 +74,27 @@ Documentos\Turnos\               (configurable: botón «Cambiar carpeta…»)
     caso_02_fiebre_lactante.md
     consultas.jsonl              una línea por pregunta: {"hora", "archivo", "pregunta", "respuesta"}
     analisis.md                  análisis de la jornada
+  Sala\
+    cama12_neumonia\              un caso de sala (nombre elegido al importar)
+      encabezado.md               datos del ingreso
+      2026-12-14.md               una nota (o varias) por día
+      2026-12-15.md
+      consultas.jsonl             {"hora", "pregunta", "respuesta"}
+      analisis.md                 análisis del caso
+      caso.json                   {"estado": "en_curso" | "alta", "alta": "AAAA-MM-DD"}
 ```
 
-Los nombres de las subcarpetas deben ser fechas `AAAA-MM-DD`; los casos, archivos `.md`
-(`analisis.md` no cuenta como caso).
+Los nombres de las subcarpetas de turnos deben ser fechas `AAAA-MM-DD`; los casos, archivos
+`.md` (`analisis.md` no cuenta como caso). El archivo de la historia que importas sólo se lee:
+se guardan las partes que confirmes, dentro de `Sala\`.
 
 ## Privacidad y seguridad
 
 **Ningún contenido clínico se guarda fuera de la carpeta de turnos.**
 
 - **Control previo al envío (segunda capa).** Antes de cada envío se revisa *todo* el texto que
-  saldría (caso, consultas previas, pregunta y nombre del archivo) en busca de: RUT/RUN chileno
+  saldría (caso, consultas previas, pregunta y nombre del archivo; en sala, encabezado y cada
+  día) en busca de: RUT/RUN chileno
   con dígito verificador válido (o con la etiqueta «RUT»/«RUN»), teléfonos (+56 y 9 dígitos, o
   celulares 9 XXXX XXXX), correos, fechas de nacimiento con etiqueta y n.º de ficha con etiqueta
   (`ficha`, `HC`, `NHC`…). Si encuentra algo, **el envío se bloquea**, el hallazgo se resalta y
@@ -124,7 +167,7 @@ Calidad (lo mismo que corre el CI):
 ruff check backend tests
 mypy                                 # modo estricto
 pytest --cov                         # sin red; umbral de cobertura en pyproject.toml
-cd frontend && npm run build && npm run test:e2e    # interfaz con backend simulado (Playwright)
+cd frontend && npm run test:unit && npm run build && npm run test:e2e    # interfaz con backend simulado (Playwright)
 ```
 
 Las pruebas no usan la red: el SDK se reemplaza por un simulador con objetos reales de
@@ -154,8 +197,10 @@ backend/
   main.py            arranque PyWebView, autoprueba (--self-test [--probe-cli RUTA])
   api.py             API expuesta a la interfaz (window.pywebview.api)
   turnos.py          carpeta de turnos: rutas validadas, consultas.jsonl, analisis.md
+  sala.py            casos de sala: días, encabezado, importación, alta, consultas y análisis
+  splitter.py        separa la historia completa en encabezado y una parte por día
   sensitive.py       control previo: RUT (DV), teléfonos, correos, fecha de nacimiento, ficha
-  prompts.py         prompts de sistema (consulta y análisis) y armado de los mensajes
+  prompts.py         prompts de sistema (consulta y análisis, turnos y sala) y armado de los mensajes
   claude_client.py   claude-agent-sdk sin herramientas, streaming, errores, autenticación
   streams.py         respuestas en curso (hilos) que la interfaz sondea
   export.py          análisis a .md y .docx (python-docx)
