@@ -1,81 +1,23 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Bot, FileText, Loader2, PencilLine, Save, Send, Square, User, X } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { ArrowLeft, FileText, PencilLine, Save, X } from 'lucide-react'
 import { backend } from '../api.js'
 import { useI18n } from '../i18n.jsx'
 import { errorText } from '../usePolling.js'
-import { useStream } from '../useStream.js'
+import { useFindings } from '../useFindings.js'
 import { Button, Card, ErrorBanner } from '../components/ui.jsx'
 import Markdown from '../components/Markdown.jsx'
 import Highlighted from '../components/Highlighted.jsx'
-import SensitiveWarning from '../components/SensitiveWarning.jsx'
-import ClaudeError from '../components/ClaudeError.jsx'
-
-function useDebouncedFindings(text, enabled = true) {
-  const [findings, setFindings] = useState([])
-  useEffect(() => {
-    if (!enabled || !text.trim()) {
-      setFindings([])
-      return
-    }
-    let alive = true
-    const id = setTimeout(async () => {
-      const res = await backend.checkText(text)
-      if (alive && res.ok) setFindings(res.findings)
-    }, 300)
-    return () => {
-      alive = false
-      clearTimeout(id)
-    }
-  }, [text, enabled])
-  return findings
-}
-
-function time(iso, lang) {
-  const d = new Date(iso)
-  return Number.isNaN(d.getTime()) ? '' : new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit' }).format(d)
-}
-
-function Exchange({ question, answer, at, streaming = false }) {
-  const { lang } = useI18n()
-  return (
-    <div className="space-y-2">
-      <div className="flex justify-end gap-2">
-        <div className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-tr-sm bg-indigo-600 px-3.5 py-2 text-sm text-white dark:bg-indigo-500">
-          {question}
-        </div>
-        <User className="mt-1 h-4 w-4 shrink-0 text-slate-400" aria-hidden />
-      </div>
-      <div className="flex gap-2">
-        <Bot className="mt-1 h-4 w-4 shrink-0 text-indigo-500" aria-hidden />
-        <div className="min-w-0 flex-1 rounded-2xl rounded-tl-sm bg-slate-50 px-3.5 py-2.5 dark:bg-slate-800/60">
-          {answer ? <Markdown>{answer}</Markdown> : <Loader2 className="h-4 w-4 animate-spin text-slate-400" aria-label="…" />}
-          {streaming && answer && <span className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse bg-indigo-400 align-middle" />}
-          {at && <div className="mt-1 text-right text-[11px] text-slate-400">{time(at, lang)}</div>}
-        </div>
-      </div>
-    </div>
-  )
-}
+import ChatPanel from '../components/ChatPanel.jsx'
 
 export default function CaseView({ day, name, onBack, onOpenSettings }) {
   const { t } = useI18n()
   const [caseText, setCaseText] = useState(null)
   const [consultas, setConsultas] = useState([])
   const [loadError, setLoadError] = useState(null)
-  const [question, setQuestion] = useState('')
-  // Respuesta en curso. Al salir de la vista se deja de sondear; el backend igual la guarda.
-  const stream = useStream()
-  const [pendingQuestion, setPendingQuestion] = useState(null)
-  const pending = stream.pending && pendingQuestion !== null ? { ...stream.pending, question: pendingQuestion } : null
-  const [claudeError, setClaudeError] = useState(null)
-  const [blocked, setBlocked] = useState(null) // { findings, token, question }
+  const [blockedFindings, setBlockedFindings] = useState(null)
   const [editing, setEditing] = useState(null) // texto del caso en edición
   const [saveError, setSaveError] = useState(null)
-  const inputRef = useRef(null)
-  const chatEndRef = useRef(null)
-
-  const liveFindings = useDebouncedFindings(question, !pending)
-  const editFindings = useDebouncedFindings(editing ?? '', editing !== null)
+  const editFindings = useFindings(editing ?? '', editing !== null)
 
   const load = useCallback(async () => {
     const res = await backend.readCase(day, name)
@@ -92,54 +34,18 @@ export default function CaseView({ day, name, onBack, onOpenSettings }) {
     load()
   }, [load])
 
-
-  useEffect(() => {
-    chatEndRef.current?.scrollIntoView?.({ block: 'end' })
-  }, [consultas.length, stream.pending?.text])
-
-  const follow = (streamId, q) => {
-    setPendingQuestion(q)
-    stream.follow(streamId, (res) => {
-      setPendingQuestion(null)
-      if (res.result?.record) {
-        setConsultas((prev) => [...prev, res.result.record])
-        setQuestion((cur) => (cur === q ? '' : cur))
-      } else {
-        setQuestion((cur) => cur || q)
-        if (res.error !== 'cancelled') setClaudeError(res.error)
-      }
-    })
-  }
-
-  const send = async (token = null) => {
-    const q = (token ? blocked?.question : question) ?? ''
-    if (!q.trim() || pending) return
-    setClaudeError(null)
-    const res = await backend.startConsulta(day, name, q, token)
-    if (res.ok) {
-      setBlocked(null)
-      follow(res.stream_id, q)
-    } else if (res.error === 'sensitive') {
-      setBlocked({ findings: res.findings, token: res.token, question: q })
-    } else {
-      setBlocked(null)
-      setClaudeError(res.error)
-    }
-  }
-
   const saveCase = async () => {
     const res = await backend.saveCase(day, name, editing)
     if (res.ok) {
       setEditing(null)
       setSaveError(null)
-      setBlocked(null)
       await load()
     } else {
       setSaveError(errorText(t, res))
     }
   }
 
-  const caseFindings = blocked?.findings.filter((f) => f.segment === 'case') ?? []
+  const caseFindings = blockedFindings?.filter((f) => f.segment === 'case') ?? []
 
   return (
     <div className="mx-auto flex h-full w-full max-w-7xl flex-col gap-3">
@@ -156,7 +62,7 @@ export default function CaseView({ day, name, onBack, onOpenSettings }) {
           className="flex min-h-0 flex-col"
           actions={
             editing === null ? (
-              <Button variant="ghost" icon={PencilLine} onClick={() => setEditing(caseText ?? '')} disabled={caseText === null || !!pending}>
+              <Button variant="ghost" icon={PencilLine} onClick={() => setEditing(caseText ?? '')} disabled={caseText === null}>
                 {t('case.edit')}
               </Button>
             ) : (
@@ -190,70 +96,17 @@ export default function CaseView({ day, name, onBack, onOpenSettings }) {
           </div>
         </Card>
 
-        <Card title={t('chat.title')} icon={Bot} className="flex min-h-[28rem] flex-col">
-          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4" data-testid="chat-log" aria-live="polite">
-            {consultas.length === 0 && !pending && (
-              <p className="text-sm text-slate-500 dark:text-slate-400">{t('chat.empty')}</p>
-            )}
-            {consultas.map((c, i) => (
-              <Exchange key={i} question={c.pregunta} answer={c.respuesta} at={c.hora} />
-            ))}
-            {pending && <Exchange question={pending.question} answer={pending.text} streaming />}
-            <div ref={chatEndRef} />
-          </div>
-
-          <div className="space-y-2 border-t border-slate-100 p-3 dark:border-slate-800">
-            <ClaudeError code={claudeError} onOpenSettings={onOpenSettings} />
-            {blocked && (
-              <SensitiveWarning
-                findings={blocked.findings}
-                onEditQuestion={() => {
-                  setBlocked(null)
-                  inputRef.current?.focus()
-                }}
-                onEditCase={() => setEditing(caseText ?? '')}
-                onConfirm={() => send(blocked.token)}
-                onCancel={() => setBlocked(null)}
-              />
-            )}
-            {liveFindings.length > 0 && !blocked && (
-              <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100" data-testid="live-findings">
-                <p className="mb-1 font-medium">{t('chat.liveFindings')}</p>
-                <Highlighted text={question} findings={liveFindings} />
-              </div>
-            )}
-            <div className="flex items-end gap-2">
-              <textarea
-                ref={inputRef}
-                value={question}
-                onChange={(e) => {
-                  setQuestion(e.target.value)
-                  if (blocked) setBlocked(null)
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-                    e.preventDefault()
-                    send()
-                  }
-                }}
-                rows={3}
-                disabled={!!pending}
-                placeholder={t('chat.placeholder')}
-                aria-label={t('chat.placeholder')}
-                data-testid="question"
-                className="min-h-[4.5rem] flex-1 resize-y rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-600 disabled:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:disabled:bg-slate-900"
-              />
-              {pending ? (
-                <Button icon={Square} onClick={stream.cancel} data-testid="stop">{t('chat.stop')}</Button>
-              ) : (
-                <Button variant="primary" icon={Send} onClick={() => send()} disabled={!question.trim() || editing !== null} data-testid="send">
-                  {t('chat.send')}
-                </Button>
-              )}
-            </div>
-            <p className="text-[11px] text-slate-400">{t('chat.hint')}</p>
-          </div>
-        </Card>
+        <ChatPanel
+          consultas={consultas}
+          onRecord={(record) => setConsultas((prev) => [...prev, record])}
+          start={(question, token) => backend.startConsulta(day, name, question, token)}
+          emptyText={t('chat.empty')}
+          disabled={editing !== null}
+          onEditCase={() => setEditing(caseText ?? '')}
+          onBlocked={setBlockedFindings}
+          resetKey={caseText}
+          onOpenSettings={onOpenSettings}
+        />
       </div>
     </div>
   )

@@ -60,7 +60,7 @@ export default async function sala({ browser, url, fixture, check, screenshots }
     await page.getByTestId('import-save').click()
     await page.getByTestId('timeline').waitFor()
     check((await page.getByTestId('sala-case-title').innerText()) === 'cama7_neumonia', 'al guardar abre el caso')
-    check((await page.getByTestId('timeline').locator('li').count()) === 4, 'la línea de tiempo muestra encabezado y días')
+    check((await page.getByTestId('timeline').locator('li').count()) === 5, 'la línea de tiempo muestra encabezado, días y el análisis')
     check(/Mejor\. Alta probable\./.test(await page.getByTestId('part-body').innerText()), 'muestra el último día')
     check(/Día 3/.test(await page.getByTestId('timeline-2026-12-16').innerText()), 'numera los días de hospitalización')
     await page.getByTestId('timeline-2026-12-15').click()
@@ -112,6 +112,52 @@ export default async function sala({ browser, url, fixture, check, screenshots }
     await page.getByTestId('save-part').click()
     await page.getByText('Afebril, sin datos.').waitFor()
     check(true, 'edita y guarda un día del caso')
+    check(external.length === 0, `sin peticiones externas ni errores (${external.join(', ')})`)
+    await context.close()
+  }
+
+  // Consultar a Claude sobre el caso de sala y analizarlo
+  {
+    const { page, context, external } = await newPage(browser, url, structuredClone(fixture))
+    await openSala(page)
+    await page.getByTestId('sala-cama12_neumonia').click()
+    await page.getByTestId('chat-log').waitFor()
+    check(/historia del caso por día/.test(await page.getByTestId('chat-log').innerText()), 'el chat explica qué recibe Claude')
+
+    // El encabezado tiene un RUT: el envío se bloquea y «Abrir caso» lleva a editar esa parte.
+    await page.getByTestId('question').fill('¿Paso a vía oral?')
+    await page.getByTestId('send').click()
+    await page.getByTestId('sensitive-warning').waitFor()
+    check(/«encabezado»/.test(await page.getByTestId('sensitive-warning').innerText()), 'el aviso indica en qué parte del caso está el hallazgo')
+    await page.getByTestId('sensitive-warning').getByRole('button', { name: 'Abrir caso' }).click()
+    const editor = page.getByTestId('part-editor')
+    await editor.waitFor()
+    check((await editor.inputValue()).includes('12.345.678-5'), 'abre el encabezado para editarlo')
+    await editor.fill('# HOSPITAL [ORGANIZACION]\n\n- **Paciente:** [PACIENTE]\n')
+    await page.getByTestId('save-part').click()
+    await page.getByTestId('sensitive-warning').waitFor({ state: 'detached' })
+    check(true, 'al guardar la corrección desaparece el bloqueo anterior')
+
+    await page.getByTestId('send').click()
+    await page.getByTestId('chat-log').getByText('¿Paso a vía oral?').waitFor()
+    await page.getByTestId('send').waitFor({ timeout: 5000 })
+    const log = await page.getByTestId('chat-log').innerText()
+    check(log.includes('¿Paso a vía oral?') && /16 dic/.test(log), 'la respuesta llega en streaming y queda con su fecha')
+    const calls = await page.evaluate(() => window.__calls.filter(([m]) => m === 'start_sala_consulta').length)
+    check(calls === 2, 'tras corregir el caso, se envía sin confirmar')
+    if (screenshots) await page.screenshot({ path: `${screenshots}/sala-consulta.png` })
+
+    // Análisis del caso
+    await page.getByTestId('timeline-analysis').click()
+    await page.getByTestId('analyze').click()
+    await page.getByTestId('analysis').waitFor({ timeout: 5000 })
+    const h2 = await page.getByTestId('analysis').locator('h2').allInnerTexts()
+    check(h2.join('|') === 'Resumen del caso|Línea de tiempo|Temas a estudiar', 'el análisis del caso se muestra con sus secciones')
+    await page.getByTestId('export-docx').click()
+    await page.getByTestId('export-ok').waitFor()
+    check(/Sala\/cama12_neumonia\/analisis_cama12_neumonia\.docx/.test(await page.getByTestId('export-ok').innerText()), 'exporta el análisis del caso a .docx')
+    if (screenshots) await page.screenshot({ path: `${screenshots}/sala-analisis.png`, fullPage: true })
+    await page.getByTestId('sala-case-title').waitFor()
     check(external.length === 0, `sin peticiones externas ni errores (${external.join(', ')})`)
     await context.close()
   }

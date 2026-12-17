@@ -84,7 +84,9 @@
     "invalid_parts": "The import parts are not valid.",
     "case_exists": "A case with that name already exists.",
     "invalid_state": "An unexpected error occurred.",
-    "history_too_large": "The file is too large (over 8 MB)."
+    "history_too_large": "The file is too large (over 8 MB).",
+    "no_days": "This case has no days yet.",
+    "case_too_large_for_analysis": "The case record is too long for a single analysis."
   },
   "cancel": "Cancel",
   "close": "Close",
@@ -95,7 +97,9 @@
     "send": "Send",
     "stop": "Stop",
     "hint": "Ctrl+Enter to send. Before every send the text is checked for identifying data.",
-    "liveFindings": "Your question seems to contain identifying data:"
+    "liveFindings": "Your question seems to contain identifying data:",
+    "emptySala": "Ask anything about this patient: progress, response to treatment, adjustments, discharge criteria… Claude receives the case record by day (header, admission and progress notes), your previous questions on this case and the question.",
+    "omitted": "Because of length, these days from the middle of the stay were not sent: {0}."
   },
   "sensitive": {
     "title": "Send blocked: possible identifying data",
@@ -162,7 +166,9 @@
       "empty_question": "Type a question.",
       "question_too_long": "The question is too long.",
       "no_cases": "This day has no cases to analyze.",
-      "day_too_large": "The day's cases are too long for a single analysis."
+      "day_too_large": "The day's cases are too long for a single analysis.",
+      "no_days": "This case has no days yet.",
+      "case_too_large_for_analysis": "The case record is too long for a single analysis."
     }
   },
   "sala": {
@@ -240,6 +246,10 @@
     "openFolder": "Open folder",
     "save": "Save",
     "editHint": "You are editing this day's file in the case folder. Remove identifiable data and save.",
-    "empty": "This case has no days yet. Import the record."
+    "empty": "This case has no days yet. Import the record.",
+    "analysis": "Case analysis",
+    "analysisTitle": "Case analysis",
+    "analysisIntro": "Sends the full case record with your questions to Claude and saves the result in analisis.md: summary, timeline, key decisions, response to treatment, what to watch, topics to study, outlines, review questions and references.",
+    "analyzing": "Analyzing the case…"
   }
 }

@@ -132,5 +132,10 @@
         "2026-12-03": "## EVOLUCIÓN\n\nAlta mañana.\n"
       }
     }
-  }
+  },
+  "sala_analysis_chunks": [
+    "## Resumen del caso\n\nNeumonía adquirida en la comunidad con buena respuesta a ceftriaxona.\n\n",
+    "## Línea de tiempo\n\n| Día | Fecha | Hitos y decisiones | Comentario docente |\n|---|---|---|---|\n| 1 | 14-12 | Ingreso, ceftriaxona | Score de gravedad |\n| 2 | 15-12 | Afebril | Respuesta a las 48–72 h |\n\n",
+    "## Temas a estudiar\n\n| Prioridad | Tema | Por qué |\n|---|---|---|\n| Alta | Paso a vía oral | Criterios de estabilidad |\n"
+  ]
 }

@@ -11,12 +11,12 @@ export function Card({ title, icon: Icon, actions, children, className }) {
       )}
     >
       {(title || actions) && (
-        <header className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 dark:border-slate-800">
-          <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
+        <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-slate-100 px-4 py-3 dark:border-slate-800">
+          <h2 className="flex min-w-[9rem] items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
             {Icon && <Icon className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" aria-hidden />}
             <span className="truncate">{title}</span>
           </h2>
-          {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+          {actions && <div className="flex flex-wrap items-center justify-end gap-2">{actions}</div>}
         </header>
       )}
       {children}

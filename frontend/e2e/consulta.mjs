@@ -54,6 +54,7 @@ export default async function consulta({ browser, url, fixture, check, screensho
     await page.getByTestId('question').fill('¿Punción lumbar?')
     await page.getByTestId('send').click()
     await page.getByTestId('sensitive-warning').waitFor()
+    await page.getByTestId('case-body').locator('mark').first().waitFor({ timeout: 2000 }).catch(() => {})
     check(await page.getByTestId('case-body').locator('mark').count() === 1, 'el hallazgo se resalta en el caso')
     await page.getByRole('button', { name: 'Editar caso' }).click()
     const editor = page.getByTestId('case-editor')

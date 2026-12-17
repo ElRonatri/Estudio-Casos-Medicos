@@ -65,4 +65,8 @@ export const backend = {
   saveSalaPart: (id, key, text) => call('save_sala_part', id, key, text),
   setSalaState: (id, estado, alta = null) => call('set_sala_state', id, estado, alta),
   openSalaFolder: (id) => call('open_sala_folder', id),
+  startSalaConsulta: (id, question, token = null) => call('start_sala_consulta', id, question, token),
+  startSalaAnalisis: (id, token = null) => call('start_sala_analisis', id, token),
+  getSalaAnalysis: (id) => call('get_sala_analysis', id),
+  exportSalaAnalysis: (id, fmt) => call('export_sala_analysis', id, fmt),
 }

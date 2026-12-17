@@ -93,7 +93,7 @@ export default function App() {
         {route.view === 'salaImport' && (
           <SalaImportView caseId={route.id} onBack={() => (route.id ? goSalaCase(route.id) : goSala())} onDone={goSalaCase} />
         )}
-        {route.view === 'salaCase' && <SalaCaseView id={route.id} onBack={goSala} onImport={goImport} />}
+        {route.view === 'salaCase' && <SalaCaseView id={route.id} onBack={goSala} onImport={goImport} onOpenSettings={() => setSettingsOpen(true)} />}
         {route.view === 'day' && (
           <DayView day={route.day} onBack={goTurnos} onOpenCase={(name) => setRoute({ view: 'case', day: route.day, name })} onOpenSettings={() => setSettingsOpen(true)} />
         )}
