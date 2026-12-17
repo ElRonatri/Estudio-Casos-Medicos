@@ -84,7 +84,9 @@
     "invalid_parts": "Las partes de la importación no son válidas.",
     "case_exists": "Ya existe un caso con ese nombre.",
     "invalid_state": "Ocurrió un error inesperado.",
-    "history_too_large": "El archivo es demasiado grande (más de 8 MB)."
+    "history_too_large": "El archivo es demasiado grande (más de 8 MB).",
+    "no_days": "Este caso todavía no tiene días.",
+    "case_too_large_for_analysis": "La historia del caso es demasiado extensa para un solo análisis."
   },
   "cancel": "Cancelar",
   "close": "Cerrar",
@@ -95,7 +97,9 @@
     "send": "Enviar",
     "stop": "Detener",
     "hint": "Ctrl+Enter para enviar. Antes de cada envío se revisa el texto en busca de datos identificables.",
-    "liveFindings": "Tu pregunta parece contener datos identificables:"
+    "liveFindings": "Tu pregunta parece contener datos identificables:",
+    "emptySala": "Pregunta lo que necesites sobre este paciente: evolución, respuesta al tratamiento, ajustes, criterios de alta… Claude recibe la historia del caso por día (encabezado, ingreso y evoluciones), tus consultas previas de este caso y la pregunta.",
+    "omitted": "Por extensión no se enviaron estos días del medio de la estadía: {0}."
   },
   "sensitive": {
     "title": "Envío bloqueado: posibles datos identificables",
@@ -162,7 +166,9 @@
       "empty_question": "Escribe una pregunta.",
       "question_too_long": "La pregunta es demasiado larga.",
       "no_cases": "Este día no tiene casos para analizar.",
-      "day_too_large": "Los casos del día son demasiado extensos para un solo análisis."
+      "day_too_large": "Los casos del día son demasiado extensos para un solo análisis.",
+      "no_days": "Este caso todavía no tiene días.",
+      "case_too_large_for_analysis": "La historia del caso es demasiado extensa para un solo análisis."
     }
   },
   "sala": {
@@ -240,6 +246,10 @@
     "openFolder": "Abrir carpeta",
     "save": "Guardar",
     "editHint": "Estás editando el archivo de este día en la carpeta del caso. Quita los datos identificables y guarda.",
-    "empty": "Este caso todavía no tiene días. Importa la historia."
+    "empty": "Este caso todavía no tiene días. Importa la historia.",
+    "analysis": "Análisis del caso",
+    "analysisTitle": "Análisis del caso",
+    "analysisIntro": "Envía a Claude la historia completa del caso con tus consultas y guarda el resultado en analisis.md: resumen, línea de tiempo, decisiones clave, respuesta al tratamiento, qué vigilar, temas a estudiar, esquemas, preguntas de repaso y referencias.",
+    "analyzing": "Analizando el caso…"
   }
 }
