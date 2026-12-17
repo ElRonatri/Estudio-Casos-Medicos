@@ -24,7 +24,7 @@ from claude_client import ClaudeError, ClaudeSettings
 from privacy import log_exception
 from sala import SalaRepo
 from sensitive import confirmation_token, scan
-from splitter import MAX_SOURCE_CHARS, split_history
+from splitter import HEADER_KEY, MAX_SOURCE_CHARS, split_history
 from streams import StreamRegistry
 from turnos import TurnosError, TurnosRepo, default_root, documents_dir
 from version import __version__
@@ -498,3 +498,141 @@ class Api:
         if not folder.is_dir():
             return _error("case_not_found")
         return self._open_in_explorer(folder)
+
+    # ------------------------------------------------------------------ sala: consultas y análisis con Claude
+    def _sala_payload(self, case_id: Any, question: str | None) -> tuple[str, list[JSONDict], list[str]]:
+        """Prompt exacto (consulta si hay pregunta; análisis si no), hallazgos y días omitidos por extensión."""
+        sala = self._sala()
+        summary = sala.summary(case_id)
+        parts = sala.read_parts(case_id)
+        header = parts.pop(HEADER_KEY, None)
+        days = list(parts.items())
+        if not days:
+            raise TurnosError("no_days")
+        consultas = sala.read_consultas(case_id)
+        history = consultas[-prompts.MAX_HISTORY:] if question is not None else consultas
+        extra = len(question or "") + sum(len(h["pregunta"]) + len(h["respuesta"]) for h in history)
+        kept, omitted = prompts.fit_days(header, days, prompts.MAX_SALA_CHARS - extra)
+        cid = str(case_id)
+        if question is not None:
+            prompt = prompts.build_sala_consulta_prompt(cid, summary.estado, summary.alta, header, kept, omitted,
+                                                        history, question)
+        else:
+            prompt = prompts.build_sala_analisis_prompt(cid, summary.estado, summary.alta, header, kept, omitted,
+                                                        history)
+        found = _findings("name", cid)
+        if header is not None:
+            found += [{**f, "case": HEADER_KEY} for f in _findings("case", header)]
+        for key, text in kept:
+            found += [{**f, "case": key} for f in _findings("case", text)]
+        for i, h in enumerate(history):
+            found += _findings("history", h["pregunta"] + "\n" + h["respuesta"], i)
+        if question is not None:
+            found += _findings("question", question)
+        return prompt, found, omitted
+
+    def start_sala_consulta(self, case_id: Any, question: Any, confirm_token: str | None = None) -> JSONDict:
+        """Pregunta sobre un caso de sala, con su historia por día. Mismo control previo que las consultas."""
+        if not isinstance(question, str) or not question.strip():
+            return _error("empty_question")
+        if len(question) > MAX_QUESTION_CHARS:
+            return _error("question_too_long")
+        try:
+            prompt, found, omitted = self._sala_payload(case_id, question)
+        except TurnosError as exc:
+            return _error(exc.code)
+        except OSError as exc:
+            log_exception(log, "No se pudo preparar una consulta de sala", exc)
+            return _error("read_error")
+        token = confirmation_token(prompt)
+        if found and confirm_token != token:
+            return {"ok": False, "error": "sensitive", "findings": found, "token": token, "omitted": omitted}
+
+        settings = self._claude_settings()
+        sala = self._sala()
+        query_fn = self._query_fn
+
+        async def work(on_text: Callable[[str], None]) -> JSONDict:
+            reply = await claude_client.ask(prompts.SALA_CONSULTA_SYSTEM, prompt, settings, on_text, query_fn=query_fn)
+            record = sala.append_consulta(case_id, question, reply.text)
+            return {"record": record, "model": reply.model}
+
+        return {"ok": True, "stream_id": self._streams.start(work, _stream_error_code), "omitted": omitted}
+
+    def start_sala_analisis(self, case_id: Any, confirm_token: str | None = None) -> JSONDict:
+        """Análisis docente del caso completo; se guarda en analisis.md de la carpeta del caso."""
+        try:
+            prompt, found, omitted = self._sala_payload(case_id, None)
+        except TurnosError as exc:
+            return _error(exc.code)
+        except OSError as exc:
+            log_exception(log, "No se pudo preparar el análisis de un caso de sala", exc)
+            return _error("read_error")
+        if len(prompt) > prompts.MAX_ANALYSIS_CHARS:
+            return _error("case_too_large_for_analysis")
+        token = confirmation_token(prompt)
+        if found and confirm_token != token:
+            return {"ok": False, "error": "sensitive", "findings": found, "token": token, "omitted": omitted}
+
+        settings = self._claude_settings()
+        sala = self._sala()
+        query_fn = self._query_fn
+        note = f"Días omitidos por extensión: {', '.join(omitted)}." if omitted else ""
+
+        async def work(on_text: Callable[[str], None]) -> JSONDict:
+            reply = await claude_client.ask(prompts.SALA_ANALISIS_SYSTEM, prompt, settings, on_text,
+                                            query_fn=query_fn)
+            generated = datetime.now().strftime("%d-%m-%Y %H:%M")
+            document = prompts.analysis_document(str(case_id), reply.text, generated, title="Análisis del caso",
+                                                 note=note)
+            sala.write_analysis(case_id, document)
+            return {"analysis": document, "model": reply.model}
+
+        return {"ok": True, "stream_id": self._streams.start(work, _stream_error_code), "omitted": omitted}
+
+    def get_sala_analysis(self, case_id: Any) -> JSONDict:
+        try:
+            return {"ok": True, "id": case_id, "text": self._sala().read_analysis(case_id)}
+        except TurnosError as exc:
+            return _error(exc.code)
+        except OSError as exc:
+            log_exception(log, "No se pudo leer el análisis de un caso de sala", exc)
+            return _error("read_error")
+
+    def export_sala_analysis(self, case_id: Any, fmt: str) -> JSONDict:
+        """Copia del análisis del caso en .md o .docx (el diálogo propone la carpeta del caso)."""
+        if fmt not in export.FORMATS:
+            return _error("unsupported_format")
+        if self._window is None:
+            return _error("no_window")
+        try:
+            folder = self._sala().case_dir(case_id)
+            text = self._sala().read_analysis(case_id)
+        except TurnosError as exc:
+            return _error(exc.code)
+        if text is None:
+            return _error("no_analysis")
+        label, ext = export.FORMATS[fmt]
+        result = self._window.create_file_dialog(
+            _dialog_type("SAVE"), directory=str(folder), save_filename=f"analisis_{case_id}{ext}",
+            file_types=(f"{label} (*{ext})",),
+        )
+        if not result:
+            return {"ok": False, "cancelled": True}
+        target = Path(str(result[0] if isinstance(result, (list, tuple)) else result))
+        if target.suffix.lower() != ext:
+            target = target.with_name(target.name + ext)
+        return self.export_sala_analysis_to(case_id, target, fmt)
+
+    def export_sala_analysis_to(self, case_id: Any, target: Path, fmt: str) -> JSONDict:
+        try:
+            text = self._sala().read_analysis(case_id)
+            if text is None:
+                return _error("no_analysis")
+            export.write_export(target, fmt, text, title=f"Análisis del caso {case_id}")
+        except TurnosError as exc:
+            return _error(exc.code)
+        except OSError as exc:
+            log_exception(log, "No se pudo exportar el análisis de un caso de sala", exc)
+            return _error("write_error")
+        return {"ok": True, "path": str(target)}
