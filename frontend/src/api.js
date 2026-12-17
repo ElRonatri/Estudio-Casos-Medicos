@@ -41,4 +41,18 @@ export const backend = {
   listDays: () => call('list_days'),
   listCases: (day) => call('list_cases', day),
   readCase: (day, name) => call('read_case', day, name),
+  saveCase: (day, name, text) => call('save_case', day, name, text),
+  // Claude
+  claudeStatus: () => call('claude_status'),
+  checkText: (text) => call('check_text', text),
+  // Sin hallazgos (o con el token que confirma ese texto exacto) devuelve { stream_id }.
+  // Con hallazgos: { ok: false, error: 'sensitive', findings, token }.
+  startConsulta: (day, name, question, token = null) => call('start_consulta', day, name, question, token),
+  getStream: (id, offset) => call('get_stream', id, offset),
+  cancelStream: (id) => call('cancel_stream', id),
+  openUrl: (url) => call('open_url', url),
+  // Análisis de la jornada
+  startAnalisis: (day, token = null) => call('start_analisis', day, token),
+  getAnalysis: (day) => call('get_analysis', day),
+  exportAnalysis: (day, fmt) => call('export_analysis', day, fmt),
 }

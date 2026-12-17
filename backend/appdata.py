@@ -165,6 +165,7 @@ PREF_RULES: dict[str, Any] = {
     "theme": lambda v: v if v in ("light", "dark") else None,
     "turnosRoot": _root_folder,
     "model": _model,
+    "authMode": lambda v: v if v in ("session", "api_key") else None,
 }
 
 

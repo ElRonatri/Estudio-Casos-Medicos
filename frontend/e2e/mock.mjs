@@ -15,8 +15,61 @@ export function mockBackend(fixture, { prefs = null } = {}) {
       list_days: async () => ({ ok: true, root: D.root, root_exists: D.root_exists, days: D.root_exists ? D.days : [] }),
       create_root_folder: async () => { D.root_exists = true; return { ok: true } },
       list_cases: async (day) => D.cases[day] ? { ok: true, day, cases: D.cases[day], has_analysis: false } : { ok: false, error: 'day_not_found' },
-      read_case: async (day, name) => ({ ok: true, day, name, text: D.texts[name] ?? '', consultas: [] }),
+      read_case: async (day, name) => ({ ok: true, day, name, text: D.texts[name] ?? '', consultas: [...(D.consultas[name] ?? [])] }),
+      save_case: async (day, name, text) => { D.texts[name] = text; return { ok: true } },
+      claude_status: async () => D.claude_status,
+      // Control previo simulado: sólo el RUT de prueba 12.345.678-5 y el teléfono +56 9 8765 4321.
+      check_text: async (text) => ({ ok: true, findings: findAll(text, 'question') }),
+      start_consulta: async (day, name, question, token) => {
+        if (D.start_error) return { ok: false, error: D.start_error };
+        const findings = [...findAll(D.texts[name] ?? '', 'case'), ...findAll(question, 'question')];
+        const expected = 'tok:' + question + ':' + (D.texts[name] ?? '').length;
+        if (findings.length && token !== expected) return { ok: false, error: 'sensitive', findings, token: expected };
+        const id = 's' + (++streams);
+        S[id] = { chunks: D.answer_chunks.slice(), text: '', question, name, day, error: D.stream_error };
+        return { ok: true, stream_id: id };
+      },
+      get_stream: async (id, offset) => {
+        const s = S[id];
+        if (!s) return { ok: false, error: 'stream_not_found' };
+        if (s.chunks.length && !s.error) s.text += s.chunks.shift();
+        const done = s.cancelled || !!s.error || s.chunks.length === 0;
+        if (done && s.analysis && !s.cancelled && !s.result) {
+          D.analyses[s.day] = '# Análisis del turno\\n\\n' + s.text;
+          s.result = { analysis: D.analyses[s.day] };
+        }
+        if (done && !s.analysis && !s.cancelled && !s.error && !s.result) {
+          const record = { hora: '2026-12-16T10:15:00', archivo: s.name, pregunta: s.question, respuesta: s.text };
+          (D.consultas[s.name] ??= []).push(record);
+          s.result = { record };
+        }
+        const result = done ? (s.result ?? null) : null;
+        return { ok: true, text: s.text.slice(offset), offset: s.text.length, done,
+                 error: s.cancelled ? 'cancelled' : (s.error ?? null), result };
+      },
+      cancel_stream: async (id) => { if (S[id]) S[id].cancelled = true; return { ok: true } },
+      get_analysis: async (day) => ({ ok: true, day, text: D.analyses[day] ?? null }),
+      export_analysis: async (day, fmt) => ({ ok: true, path: 'C:/Users/medico/Documents/Turnos/' + day + '/analisis_' + day + '.' + fmt }),
+      start_analisis: async (day, token) => {
+        const names = (D.cases[day] ?? []).map((c) => c.name);
+        const findings = names.flatMap((n) => findAll(D.texts[n] ?? '', 'case').map((f) => ({ ...f, case: n })));
+        const expected = 'tok-dia:' + day;
+        if (findings.length && token !== expected) return { ok: false, error: 'sensitive', findings, token: expected };
+        const id = 's' + (++streams);
+        S[id] = { chunks: D.analysis_chunks.slice(), text: '', day, analysis: true };
+        return { ok: true, stream_id: id, cases: names.length };
+      },
     };
+    const S = {};
+    let streams = 0;
+    function findAll(text, segment) {
+      const out = [];
+      for (const [kind, re] of [['rut', /12\\.345\\.678-5/g], ['phone', /\\+56 9 8765 4321/g]]) {
+        for (const m of text.matchAll(re)) out.push({ kind, segment, start: m.index, end: m.index + m[0].length,
+          match: m[0], before: text.slice(Math.max(0, m.index - 20), m.index), after: text.slice(m.index + m[0].length, m.index + m[0].length + 20) });
+      }
+      return out.sort((a, b) => a.start - b.start);
+    }
     const api = new Proxy(base, { get(t, k) {
       if (k === 'then') return undefined;
       return async (...a) => { window.__calls.push([String(k), a]); return t[k] ? t[k](...a) : { ok: true } };

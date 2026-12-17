@@ -65,3 +65,8 @@ jobs:
         working-directory: frontend
       - run: npm run test:e2e
         working-directory: frontend
+
+  build-windows:
+    name: Build Windows
+    needs: [lint, test, frontend]
+    uses: ./.github/workflows/build-windows.yml

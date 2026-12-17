@@ -10,11 +10,20 @@ import logging
 import os
 import subprocess
 import sys
+import webbrowser
+from collections.abc import Callable
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+import claude_client
+import export
+import prompts
 from appdata import PrefStore
+from claude_client import ClaudeError, ClaudeSettings
 from privacy import log_exception
+from sensitive import confirmation_token, scan
+from streams import StreamRegistry
 from turnos import TurnosError, TurnosRepo, default_root
 from version import __version__
 
@@ -23,8 +32,33 @@ JSONDict = dict[str, Any]
 log = logging.getLogger(__name__)
 
 
+MAX_QUESTION_CHARS = 20_000
+CONTEXT_CHARS = 40  # texto alrededor de cada hallazgo que se muestra en el aviso
+
+
 def _error(code: str) -> JSONDict:
     return {"ok": False, "error": code}
+
+
+def _findings(segment: str, text: str, index: int | None = None) -> list[JSONDict]:
+    """Hallazgos de un fragmento del envío, con su contexto para mostrarlos resaltados."""
+    out = []
+    for f in scan(text):
+        item = {**f.to_json(), "segment": segment,
+                "before": text[max(0, f.start - CONTEXT_CHARS):f.start],
+                "after": text[f.end:f.end + CONTEXT_CHARS]}
+        if index is not None:
+            item["index"] = index
+        out.append(item)
+    return out
+
+
+def _stream_error_code(exc: BaseException) -> str | None:
+    if isinstance(exc, (ClaudeError, TurnosError)):
+        return exc.code
+    if isinstance(exc, OSError):
+        return "write_error"
+    return None
 
 
 def _dialog_type(name: str) -> Any:
@@ -41,12 +75,16 @@ class Api:
     def __init__(self, prefs: PrefStore | None = None) -> None:
         self._prefs = prefs or PrefStore()
         self._window: Any | None = None  # webview.Window; "_" => pywebview no lo expone a JS
+        self._streams = StreamRegistry()
+        # Inyectable en las pruebas (SDK simulado, sin red).
+        self._query_fn: Callable[..., Any] | None = None
 
     def _set_window(self, window: Any) -> None:
         self._window = window
 
     def shutdown(self) -> None:
-        """Cierre ordenado (las fases siguientes cancelan aquí las consultas en curso)."""
+        """Cierre ordenado: cancela las respuestas en curso (termina los procesos del CLI)."""
+        self._streams.cancel_all()
 
     # ------------------------------------------------------------------ carpeta de turnos
     def _root(self) -> Path:
@@ -155,3 +193,190 @@ class Api:
         except OSError as exc:
             log_exception(log, "No se pudo leer un caso", exc)
             return _error("read_error")
+
+    def save_case(self, day: str, name: str, text: Any) -> JSONDict:
+        """Guarda el caso editado (para quitar un dato identificable antes de consultar)."""
+        if not isinstance(text, str):
+            return _error("invalid_text")
+        try:
+            self._repo().write_case(day, name, text)
+        except TurnosError as exc:
+            return _error(exc.code)
+        except OSError as exc:
+            log_exception(log, "No se pudo guardar un caso", exc)
+            return _error("write_error")
+        return {"ok": True}
+
+    # ------------------------------------------------------------------ Claude
+    def _claude_settings(self) -> ClaudeSettings:
+        prefs = self._prefs.load()
+        return ClaudeSettings(model=str(prefs.get("model") or ""), auth_mode=str(prefs.get("authMode") or "session"))
+
+    def claude_status(self) -> JSONDict:
+        """CLI encontrado y sesión iniciada (no envía contenido)."""
+        status = claude_client.auth_status(self._claude_settings())
+        return {**status, "auth_mode": self._claude_settings().auth_mode,
+                "api_key_present": bool(claude_client._ORIGINAL_API_KEY)}
+
+    def check_text(self, text: Any) -> JSONDict:
+        """Revisión en vivo de la pregunta mientras se escribe."""
+        if not isinstance(text, str):
+            return _error("invalid_text")
+        return {"ok": True, "findings": _findings("question", text[:MAX_QUESTION_CHARS])}
+
+    def _consulta_payload(self, day: str, name: str, question: str) -> tuple[str, list[JSONDict]]:
+        """Prompt exacto que se enviaría y los hallazgos del control previo en cada parte."""
+        repo = self._repo()
+        case_text = repo.read_case(day, name)
+        history = repo.read_consultas(day, name)
+        prompt = prompts.build_consulta_prompt(name, case_text, history, question)
+        found = _findings("name", name) + _findings("case", case_text)
+        for i, h in enumerate(history[-prompts.MAX_HISTORY:]):
+            found += _findings("history", h["pregunta"] + "\n" + h["respuesta"], i)
+        found += _findings("question", question)
+        return prompt, found
+
+    def start_consulta(self, day: str, name: str, question: Any, confirm_token: str | None = None) -> JSONDict:
+        """Pregunta a Claude sobre un caso. Bloquea si el control previo encuentra datos sensibles.
+
+        Sin hallazgos, o con `confirm_token` igual a la huella del prompt exacto, inicia la respuesta
+        en segundo plano y devuelve su `stream_id`. Con hallazgos devuelve ``error: "sensitive"``,
+        los hallazgos y el `token` que confirmaría ESE texto (si algo cambia, hay que confirmar de nuevo).
+        """
+        if not isinstance(question, str) or not question.strip():
+            return _error("empty_question")
+        if len(question) > MAX_QUESTION_CHARS:
+            return _error("question_too_long")
+        try:
+            prompt, found = self._consulta_payload(day, name, question)
+        except TurnosError as exc:
+            return _error(exc.code)
+        except OSError as exc:
+            log_exception(log, "No se pudo preparar una consulta", exc)
+            return _error("read_error")
+        token = confirmation_token(prompt)
+        if found and confirm_token != token:
+            return {"ok": False, "error": "sensitive", "findings": found, "token": token}
+
+        settings = self._claude_settings()
+        repo = self._repo()
+        query_fn = self._query_fn
+
+        async def work(on_text: Callable[[str], None]) -> JSONDict:
+            reply = await claude_client.ask(prompts.CONSULTA_SYSTEM, prompt, settings, on_text, query_fn=query_fn)
+            record = repo.append_consulta(day, name, question, reply.text)
+            return {"record": record, "model": reply.model}
+
+        return {"ok": True, "stream_id": self._streams.start(work, _stream_error_code)}
+
+    def get_stream(self, stream_id: str, offset: Any = 0) -> JSONDict:
+        state = self._streams.poll(str(stream_id), int(offset) if isinstance(offset, int) else 0)
+        if state is None:
+            return _error("stream_not_found")
+        return {"ok": True, **state}
+
+    def cancel_stream(self, stream_id: str) -> JSONDict:
+        return {"ok": self._streams.cancel(str(stream_id))}
+
+    def open_url(self, url: Any) -> JSONDict:
+        """Abre un enlace de una respuesta en el navegador del sistema (sólo http/https)."""
+        if not isinstance(url, str) or not url.lower().startswith(("https://", "http://")) or len(url) > 2000:
+            return _error("invalid_url")
+        webbrowser.open(url)
+        return {"ok": True}
+
+    # ------------------------------------------------------------------ análisis de la jornada
+    def _analisis_payload(self, day: str) -> tuple[str, list[JSONDict], int]:
+        """Prompt con todos los casos y consultas del día, y los hallazgos del control previo."""
+        repo = self._repo()
+        cases = [(c.name, repo.read_case(day, c.name)) for c in repo.list_cases(day)]
+        consultas = repo.read_consultas(day)
+        prompt = prompts.build_analisis_prompt(day, cases, consultas)
+        found: list[JSONDict] = []
+        for name, text in cases:
+            found += [{**f, "case": name} for f in _findings("name", name) + _findings("case", text)]
+        for i, c in enumerate(consultas):
+            if any(c["archivo"] == name for name, _ in cases):
+                found += [{**f, "case": c["archivo"]}
+                          for f in _findings("history", c["pregunta"] + "\n" + c["respuesta"], i)]
+        return prompt, found, len(cases)
+
+    def start_analisis(self, day: str, confirm_token: str | None = None) -> JSONDict:
+        """Envía la jornada completa a Claude y guarda analisis.md al terminar.
+
+        Mismo control previo que las consultas: con hallazgos, bloquea salvo confirmación del texto exacto.
+        """
+        try:
+            prompt, found, count = self._analisis_payload(day)
+        except TurnosError as exc:
+            return _error(exc.code)
+        except OSError as exc:
+            log_exception(log, "No se pudo preparar el análisis", exc)
+            return _error("read_error")
+        if count == 0:
+            return _error("no_cases")
+        if len(prompt) > prompts.MAX_ANALYSIS_CHARS:
+            return _error("day_too_large")
+        token = confirmation_token(prompt)
+        if found and confirm_token != token:
+            return {"ok": False, "error": "sensitive", "findings": found, "token": token}
+
+        settings = self._claude_settings()
+        repo = self._repo()
+        query_fn = self._query_fn
+
+        async def work(on_text: Callable[[str], None]) -> JSONDict:
+            reply = await claude_client.ask(prompts.ANALISIS_SYSTEM, prompt, settings, on_text, query_fn=query_fn)
+            generated = datetime.now().strftime("%d-%m-%Y %H:%M")
+            document = prompts.analysis_document(prompts.day_label(day), reply.text, generated)
+            repo.write_analysis(day, document)
+            return {"analysis": document, "model": reply.model}
+
+        return {"ok": True, "stream_id": self._streams.start(work, _stream_error_code), "cases": count}
+
+    def get_analysis(self, day: str) -> JSONDict:
+        try:
+            return {"ok": True, "day": day, "text": self._repo().read_analysis(day)}
+        except TurnosError as exc:
+            return _error(exc.code)
+        except OSError as exc:
+            log_exception(log, "No se pudo leer el análisis", exc)
+            return _error("read_error")
+
+    def export_analysis(self, day: str, fmt: str) -> JSONDict:
+        """Guarda una copia del análisis en .md o .docx donde el usuario elija (por defecto, la carpeta del día)."""
+        if fmt not in export.FORMATS:
+            return _error("unsupported_format")
+        if self._window is None:
+            return _error("no_window")
+        try:
+            folder = self._repo().day_dir(day)
+            text = self._repo().read_analysis(day)
+        except TurnosError as exc:
+            return _error(exc.code)
+        if text is None:
+            return _error("no_analysis")
+        label, ext = export.FORMATS[fmt]
+        result = self._window.create_file_dialog(
+            _dialog_type("SAVE"), directory=str(folder), save_filename=f"analisis_{day}{ext}",
+            file_types=(f"{label} (*{ext})",),
+        )
+        if not result:
+            return {"ok": False, "cancelled": True}
+        target = Path(str(result[0] if isinstance(result, (list, tuple)) else result))
+        if target.suffix.lower() != ext:
+            target = target.with_name(target.name + ext)
+        return self.export_analysis_to(day, target, fmt)
+
+    def export_analysis_to(self, day: str, target: Path, fmt: str) -> JSONDict:
+        try:
+            text = self._repo().read_analysis(day)
+            if text is None:
+                return _error("no_analysis")
+            export.write_export(target, fmt, text, title=f"Análisis del turno {day}")
+        except TurnosError as exc:
+            return _error(exc.code)
+        except OSError as exc:
+            log_exception(log, "No se pudo exportar el análisis", exc)
+            return _error("write_error")
+        return {"ok": True, "path": str(target)}

@@ -1,8 +1,8 @@
-import { BookOpenCheck, ChevronRight, Languages, Moon, Sun } from 'lucide-react'
+import { BookOpenCheck, ChevronRight, Languages, Moon, Settings, Sun } from 'lucide-react'
 import { UI_LANGUAGES, useI18n } from '../i18n.jsx'
 
 // crumbs: [{ label, onClick? }] — el último es la vista actual.
-export default function Header({ theme, onToggleTheme, version, crumbs = [] }) {
+export default function Header({ theme, onToggleTheme, version, crumbs = [], onOpenSettings }) {
   const { t, lang, setLang } = useI18n()
   return (
     <header className="flex items-center justify-between gap-4 border-b border-slate-200 bg-white/80 px-5 py-3 backdrop-blur dark:border-slate-800 dark:bg-slate-900/80">
@@ -37,6 +37,16 @@ export default function Header({ theme, onToggleTheme, version, crumbs = [] }) {
       </div>
 
       <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={onOpenSettings}
+          data-testid="open-settings"
+          title={t('settings.open')}
+          aria-label={t('settings.open')}
+          className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+        >
+          <Settings className="h-4 w-4" />
+        </button>
         <label className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-800">
           <Languages className="h-4 w-4 text-slate-500" aria-hidden />
           <span className="sr-only">{t('uiLanguage')}</span>

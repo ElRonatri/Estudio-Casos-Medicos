@@ -46,6 +46,7 @@ class Config:
     url: str
     self_test: bool
     self_test_report: Path | None
+    probe_cli: str | None = None
 
 
 def dev_mode_allowed(requested: bool, frozen: bool) -> bool:
@@ -63,9 +64,11 @@ def parse_args(argv: list[str] | None = None) -> Config:
     parser.add_argument("--url", default=DEV_URL, help="URL del servidor de desarrollo")
     parser.add_argument("--self-test", action="store_true", help="verificar la instalación sin abrir la ventana")
     parser.add_argument("--self-test-report", type=Path, help="archivo JSON donde escribir el resultado")
+    parser.add_argument("--probe-cli", metavar="RUTA",
+                        help="(autoprueba) consultar con este claude.exe a una API simulada en 127.0.0.1")
     args = parser.parse_args(argv)
     return Config(dev=dev_mode_allowed(args.dev, is_frozen()), url=args.url, self_test=args.self_test,
-                  self_test_report=args.self_test_report)
+                  self_test_report=args.self_test_report, probe_cli=args.probe_cli)
 
 
 # --------------------------------------------------------------------------- autoprueba
@@ -94,6 +97,36 @@ def _prefs_validated() -> bool:
     return sanitize_pref("theme", "dark") == "dark" and sanitize_pref("notas", "texto clínico") is None
 
 
+def _sensitive_detector_works() -> bool:
+    from sensitive import scan
+
+    found = [f.kind for f in scan("RUT 12.345.678-5, fono +56 9 8765 4321, Hb 13.1 g/dL")]
+    return found == ["rut", "phone"] and scan(SELF_TEST_CASE) == []
+
+
+def _claude_sdk_configured() -> bool:
+    """El SDK está empaquetado y las opciones salen sin herramientas ni persistencia (sin red)."""
+    import claude_client
+
+    with tempfile.TemporaryDirectory() as tmp:
+        options = claude_client.build_options("autoprueba", claude_client.ClaudeSettings(), tmp)
+    return (options.tools == [] and options.setting_sources == []
+            and "no-session-persistence" in options.extra_args)
+
+
+def _docx_export_works() -> bool:
+    """python-docx empaquetado con sus plantillas: un análisis ficticio con título, lista y tabla."""
+    import io
+
+    from docx import Document
+
+    from export import markdown_to_docx
+
+    data = markdown_to_docx("# Análisis\n\n- punto\n\n| A | B |\n|---|---|\n| 1 | 2 |\n")
+    doc = Document(io.BytesIO(data))
+    return doc.paragraphs[0].text == "Análisis" and doc.tables[0].cell(1, 1).text == "2"
+
+
 def _webview_runtime_loads() -> bool:
     """Carga el motor de la ventana (pythonnet + WebView2 vía WinForms) sin abrir ninguna ventana.
 
@@ -109,7 +142,7 @@ def _webview_runtime_loads() -> bool:
     return True
 
 
-def self_test() -> dict[str, Any]:
+def self_test(probe_cli: str | None = None) -> dict[str, Any]:
     """Verifica que los módulos y la interfaz empaquetada funcionen. Sólo datos ficticios, sin red."""
     from version import __version__
 
@@ -117,9 +150,18 @@ def self_test() -> dict[str, Any]:
     checks["frontend_bundled"] = find_frontend() is not None
     checks["turnos_roundtrip"] = _turnos_roundtrip()
     checks["prefs_validated"] = _prefs_validated()
+    checks["sensitive_detector"] = _sensitive_detector_works()
+    checks["claude_sdk"] = _claude_sdk_configured()
+    checks["export_docx"] = _docx_export_works()
     if sys.platform == "win32":
         checks["webview_runtime"] = _webview_runtime_loads()
-    return {"ok": all(checks.values()), "version": __version__, "frozen": is_frozen(), "checks": checks}
+    report: dict[str, Any] = {"version": __version__, "frozen": is_frozen()}
+    if probe_cli:
+        import cli_probe
+
+        report["cli_probe"] = cli_probe.run(probe_cli)
+        checks["cli_probe"] = bool(report["cli_probe"]["ok"])
+    return {"ok": all(checks.values()), **report, "checks": checks}
 
 
 # --------------------------------------------------------------------------- aplicación
@@ -193,7 +235,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if config.self_test:
         try:
-            report = self_test()
+            report = self_test(config.probe_cli)
         except Exception as exc:  # el informe debe escribirse incluso si algo falla
             report = {"ok": False, "error": type(exc).__name__}
         payload = json.dumps(report, ensure_ascii=False, indent=2)
