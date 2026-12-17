@@ -34,6 +34,18 @@ export function mockBackend(fixture, { prefs = null } = {}) {
         if (!s) return { ok: false, error: 'stream_not_found' };
         if (s.chunks.length && !s.error) s.text += s.chunks.shift();
         const done = s.cancelled || !!s.error || s.chunks.length === 0;
+        if (done && s.sala && !s.cancelled && !s.error && !s.result) {
+          const c = D.sala[s.sala];
+          if (s.analysis) {
+            c.analysis = '# Análisis del caso — ' + s.sala + '\\n\\n' + s.text;
+            c.has_analysis = true;
+            s.result = { analysis: c.analysis };
+          } else {
+            const record = { hora: '2026-12-16T22:40:00', pregunta: s.question, respuesta: s.text };
+            c.consultas.push(record);
+            s.result = { record };
+          }
+        }
         if (done && s.analysis && !s.cancelled && !s.result) {
           D.analyses[s.day] = '# Análisis del turno\\n\\n' + s.text;
           s.result = { analysis: D.analyses[s.day] };
@@ -89,6 +101,27 @@ export function mockBackend(fixture, { prefs = null } = {}) {
         return { ok: true, case: summary(id) };
       },
       open_sala_folder: async () => ({ ok: true }),
+      start_sala_consulta: async (id, question, token) => {
+        const c = D.sala[id];
+        const findings = [...keysOf(c).flatMap((k) => findAll(c.parts[k], 'case').map((f) => ({ ...f, case: k }))),
+                          ...findAll(question, 'question')];
+        const expected = 'tok-sala:' + question + ':' + JSON.stringify(c.parts).length;
+        if (findings.length && token !== expected) return { ok: false, error: 'sensitive', findings, token: expected, omitted: [] };
+        const id2 = 's' + (++streams);
+        S[id2] = { chunks: D.answer_chunks.slice(), text: '', question, sala: id };
+        return { ok: true, stream_id: id2, omitted: [] };
+      },
+      start_sala_analisis: async (id, token) => {
+        const c = D.sala[id];
+        const findings = keysOf(c).flatMap((k) => findAll(c.parts[k], 'case').map((f) => ({ ...f, case: k })));
+        const expected = 'tok-sala-analisis:' + JSON.stringify(c.parts).length;
+        if (findings.length && token !== expected) return { ok: false, error: 'sensitive', findings, token: expected, omitted: [] };
+        const id2 = 's' + (++streams);
+        S[id2] = { chunks: D.sala_analysis_chunks.slice(), text: '', sala: id, analysis: true };
+        return { ok: true, stream_id: id2, omitted: [] };
+      },
+      get_sala_analysis: async (id) => ({ ok: true, id, text: D.sala[id].analysis ?? null }),
+      export_sala_analysis: async (id, fmt) => ({ ok: true, path: 'C:/Users/medico/Documents/Turnos/Sala/' + id + '/analisis_' + id + '.' + fmt }),
     };
     const norm = (t) => t.split('\\n').map((l) => l.trim().split(' ').filter(Boolean).join(' ')).filter(Boolean).join('\\n');
     const keysOf = (c) => Object.keys(c.parts).sort((a, b) => (a === 'encabezado' ? -1 : b === 'encabezado' ? 1 : a.localeCompare(b)));
